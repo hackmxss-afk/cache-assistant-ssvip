@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 // 缓存助手 · 文燕专属超级 SSVIP 版
 // 界面: Liquid Glass 规范; 沙盒逃逸 hotd0g (lostfnm) GPLv3; 美化思路参考 Facet (huami1314) GPLv3
@@ -16,19 +17,32 @@ struct ContentView: View {
                 default: NavigationStack { FilesView(store: store) }
                 }
             }
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 ForEach(Array(["首页", "美化", "桌面", "文件"].enumerated()), id: \.offset) { i, name in
-                    Button(name) { withAnimation(kPress) { tab = i } }
+                    Button(name) { withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { tab = i } }
                         .font(.system(size: 14, weight: tab == i ? .bold : .regular))
-                        .foregroundStyle(tab == i ? .white : Color(red:0.4,green:0.4,blue:0.4))
+                        .foregroundStyle(tab == i ? Color(red:0.55,green:0.35,blue:0.85) : Color(red:0.45,green:0.45,blue:0.48))
                         .frame(maxWidth: .infinity).frame(height: 40)
-                        .background(tab == i ? kInk : .clear, in: Capsule())
+                        .background {
+                            if tab == i {
+                                Capsule()
+                                    .fill(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76).opacity(0.45),
+                                                                 Color(red:0.65,green:0.55,blue:0.98).opacity(0.45)],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .overlay(Capsule().stroke(
+                                        LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25)],
+                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1.2))
+                                    .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 8, y: 3)
+                            }
+                        }
                 }
             }
             .padding(6)
-            .background(.white.opacity(0.75), in: Capsule())
-            .overlay(Capsule().stroke(.black.opacity(0.05)))
-            .shadow(color: .black.opacity(0.10), radius: 16, y: 6)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().stroke(
+                LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.2), .white.opacity(0.6)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+            .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.25), radius: 18, y: 8)
             .padding(.horizontal, 16).padding(.bottom, 10)
         }
         .background(WenYanBackground())
@@ -39,6 +53,8 @@ struct HomeView: View {
     @ObservedObject var store: Store
     @State private var splash = true
     @State private var crownDrop = false
+    @State private var avatarItem: PhotosPickerItem?
+    @State private var avatarData: Data? = UserDefaults.standard.data(forKey: "avatarImage")
     var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
         switch h {
@@ -68,14 +84,32 @@ struct HomeView: View {
                                 .font(.system(size: 13)).foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
                         }
                         Spacer()
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
-                                                              Color(red:0.65,green:0.55,blue:0.98)],
-                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                                .frame(width: 52, height: 52)
-                                .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
-                            Text("👑").font(.system(size: 26))
+                        PhotosPicker(selection: $avatarItem, matching: .images) {
+                            if let data = avatarData, let ui = UIImage(data: data) {
+                                Image(uiImage: ui).resizable().scaledToFill()
+                                    .frame(width: 52, height: 52)
+                                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.9), lineWidth: 1.5))
+                                    .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
+                            } else {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .fill(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
+                                                                      Color(red:0.65,green:0.55,blue:0.98)],
+                                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                                        .frame(width: 52, height: 52)
+                                        .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
+                                    Text("👑").font(.system(size: 26))
+                                }
+                            }
+                        }
+                        .onChange(of: avatarItem) { _, item in
+                            Task {
+                                if let data = try? await item?.loadTransferable(type: Data.self) {
+                                    avatarData = data
+                                    UserDefaults.standard.set(data, forKey: "avatarImage")
+                                }
+                            }
                         }
                     }.padding(.horizontal, 6)
                     SSVIPBadge().padding(.horizontal, 6)
