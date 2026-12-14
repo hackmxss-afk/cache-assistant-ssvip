@@ -7,6 +7,7 @@ import PhotosUI
 struct ContentView: View {
     @StateObject var store = Store()
     @State private var tab = 0
+    @State private var splash = true
     var body: some View {
         ZStack(alignment: .bottom) {
             Group {
@@ -16,6 +17,15 @@ struct ContentView: View {
                 case 2: NavigationStack { DesktopView(store: store) }
                 default: NavigationStack { FilesView(store: store) }
                 }
+            }
+            if splash {
+                SplashView()
+                    .transition(.opacity)
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                            withAnimation(.easeOut(duration: 0.5)) { splash = false }
+                        }
+                    }
             }
             HStack(spacing: 4) {
                 ForEach(Array(["首页", "美化", "桌面", "文件"].enumerated()), id: \.offset) { i, name in
@@ -51,8 +61,6 @@ struct ContentView: View {
 
 struct HomeView: View {
     @ObservedObject var store: Store
-    @State private var splash = true
-    @State private var crownDrop = false
     @State private var avatarItem: PhotosPickerItem?
     @State private var coverURL: URL?
     @State private var petalShift = false
@@ -230,29 +238,35 @@ struct HomeView: View {
             }
             .background(WenYanBackground())
             .toolbar(.hidden, for: .navigationBar)
-            if splash {
-                ZStack {
-                    WenYanBackground()
-                    VStack(spacing: 14) {
-                        Text("👑").font(.system(size: 72))
-                            .offset(y: crownDrop ? 0 : -160)
-                            .opacity(crownDrop ? 1 : 0)
-                        Text("文燕").font(.system(size: 44, weight: .heavy)).foregroundStyle(kInk)
-                            .opacity(crownDrop ? 1 : 0)
-                        Text("✦ 超级 SSVIP 专属版 ✦")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(Color(red:0.54,green:0.43,blue:0.12))
-                            .opacity(crownDrop ? 1 : 0)
-                    }
-                }
-                .transition(.opacity)
-                .onAppear {
-                    withAnimation(.spring(response: 0.7, dampingFraction: 0.55)) { crownDrop = true }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
-                        withAnimation(.easeOut(duration: 0.5)) { splash = false }
-                    }
-                }
+        }
+    }
+}
+
+// 开屏只在 App 启动时播一次（挂在 ContentView 顶层，切栏目不重播）
+struct SplashView: View {
+    @State private var crownDrop = false
+    var body: some View {
+        ZStack {
+            WenYanBackground()
+            VStack(spacing: 14) {
+                Text("👑").font(.system(size: 72))
+                    .offset(y: crownDrop ? 0 : -160)
+                    .opacity(crownDrop ? 1 : 0)
+                Text("文燕").font(.custom("STXingkai", size: 56))
+                    .foregroundStyle(LinearGradient(colors: [Color(red:0.93,green:0.45,blue:0.65),
+                                                            Color(red:0.58,green:0.45,blue:0.95)],
+                                                   startPoint: .leading, endPoint: .trailing))
+                    .opacity(crownDrop ? 1 : 0)
+                Text("✦ 超级 SSVIP 专属版 ✦")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Color(red:0.54,green:0.43,blue:0.12))
+                    .opacity(crownDrop ? 1 : 0)
             }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea()
+        .onAppear {
+            withAnimation(.spring(response: 0.7, dampingFraction: 0.55)) { crownDrop = true }
         }
     }
 }
