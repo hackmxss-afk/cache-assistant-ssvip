@@ -57,6 +57,8 @@ struct HomeView: View {
                     }
                 }.padding(.horizontal, 6)
                 SSVIPBadge().padding(.horizontal, 6).padding(.top, 16).padding(.bottom, 18)
+                DailyQuoteCard().padding(.bottom, 12)
+                WeatherCard().padding(.bottom, 12)
 
                 NavigationLink { CleanView(store: store) } label: {
                     HStack {
@@ -102,35 +104,6 @@ struct HomeView: View {
                     }.buttonStyle(PressStyle())
                 }.padding(.top, 12)
 
-                SectionTitle(text: "常用")
-                GroupCard {
-                    NavigationLink { ExportView(store: store) } label: {
-                        FeatureRow(icon: "wechat", title: "微信资料导出", subtitle: "图片、视频、文件批量备份")
-                    }
-                    Divider().padding(.leading, 70)
-                    NavigationLink { BackupView(store: store) } label: {
-                        FeatureRow(icon: "files", title: "侧载数据备份", subtitle: "重签不丢数据")
-                    }
-                    Divider().padding(.leading, 70)
-                    NavigationLink { DesktopView(store: store) } label: {
-                        FeatureRow(icon: "shortcuts", title: "AI 整理桌面", subtitle: "说句话，桌面排整齐")
-                    }
-                }
-
-                SectionTitle(text: "美化")
-                GroupCard {
-                    NavigationLink { WalletView() } label: { FeatureRow(icon: "wallet", title: "钱包卡面") }
-                    Divider().padding(.leading, 70)
-                    NavigationLink { IconBadgeView(store: store) } label: { FeatureRow(icon: "photos", title: "App 图标与角标") }
-                    Divider().padding(.leading, 70)
-                    NavigationLink { StatusBarView() } label: {
-                        FeatureRow(icon: "phone", title: "状态栏", subtitle: "运营商、信号、时间、电量")
-                    }
-                    Divider().padding(.leading, 70)
-                    NavigationLink { TweaksView() } label: { FeatureRow(icon: "camera", title: "相机与系统开关") }
-                    Divider().padding(.leading, 70)
-                    NavigationLink { CallToneView() } label: { FeatureRow(icon: "voicememos", title: "通话录音提示音") }
-                }
                 Color.clear.frame(height: 100)
             }.padding(.horizontal, 16).padding(.top, 12)
         }
@@ -233,6 +206,15 @@ struct FilesView: View {
     @State private var items: [String] = []
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            GroupCard {
+                NavigationLink { ExportView(store: store) } label: {
+                    FeatureRow(icon: "wechat", title: "微信资料导出", subtitle: "图片、视频、文件批量备份")
+                }
+                Divider().padding(.leading, 70)
+                NavigationLink { BackupView(store: store) } label: {
+                    FeatureRow(icon: "files", title: "侧载数据备份", subtitle: "重签不丢数据")
+                }
+            }.padding(.bottom, 8)
             Text(path).font(.caption).foregroundStyle(kSub).lineLimit(2)
             HStack(spacing: 8) {
                 SecondaryButton(title: "上一级") {
