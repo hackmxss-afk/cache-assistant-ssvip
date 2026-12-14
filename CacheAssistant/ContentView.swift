@@ -79,6 +79,29 @@ struct HomeView: View {
                     .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.18), radius: 14, y: 6)
                 }.buttonStyle(PressStyle())
 
+                HStack(spacing: 12) {
+                    NavigationLink { PeriodView() } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("🌸 经期助手").font(.system(size: 17, weight: .bold)).foregroundStyle(kInk)
+                            Text(PeriodStore().daysUntilNext.map { "距离下次还有 \($0) 天" } ?? "记录经期，自动预测")
+                                .font(.system(size: 12.5)).foregroundStyle(kSub)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                        .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 20))
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
+                    }.buttonStyle(PressStyle())
+                    NavigationLink { DramaView() } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("🎬 追剧").font(.system(size: 17, weight: .bold)).foregroundStyle(kInk)
+                            Text("搜剧看剧，横屏播放")
+                                .font(.system(size: 12.5)).foregroundStyle(kSub)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                        .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 20))
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
+                    }.buttonStyle(PressStyle())
+                }.padding(.top, 12)
+
                 SectionTitle(text: "常用")
                 GroupCard {
                     NavigationLink { ExportView(store: store) } label: {
