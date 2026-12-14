@@ -120,6 +120,12 @@ struct DailyQuoteCard: View {
         let f = DateFormatter(); f.locale = Locale(identifier: "zh_CN")
         f.dateFormat = "M月d日 EEEE"; return f.string(from: Date())
     }
+    var imageURL: URL {
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
+        let themes = ["flowers","sunset","garden","sky","coffee","sea","forest","stars","rainbow","cat"]
+        let theme = themes[day % themes.count]
+        return URL(string: "https://picsum.photos/seed/wenyan\(day)\(theme)/800/360")!
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -135,6 +141,13 @@ struct DailyQuoteCard: View {
                 Spacer()
                 Text("— 每日一句 💌").font(.system(size: 11.5)).foregroundStyle(kSub)
             }
+            AsyncImage(url: imageURL) { img in
+                img.resizable().scaledToFill()
+            } placeholder: {
+                LinearGradient(colors: [Color(red:1,green:0.88,blue:0.93), Color(red:0.88,green:0.86,blue:1)],
+                               startPoint: .leading, endPoint: .trailing)
+            }
+            .frame(height: 110).clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .padding(16)
         .background(LinearGradient(colors: [Color(red:1,green:0.93,blue:0.96).opacity(0.85),
