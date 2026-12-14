@@ -54,6 +54,8 @@ struct HomeView: View {
     @State private var splash = true
     @State private var crownDrop = false
     @State private var avatarItem: PhotosPickerItem?
+    @State private var coverURL: URL?
+    @State private var petalShift = false
     @State private var avatarData: Data? = UserDefaults.standard.data(forKey: "avatarImage")
     var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
@@ -63,6 +65,21 @@ struct HomeView: View {
         case 12..<14: return "中午好"
         case 14..<18: return "下午好"
         default: return "晚上好"
+        }
+    }
+    func loadCover() async {
+        guard coverURL == nil,
+              let (data, _) = try? await URLSession.shared.data(from: URL(string: "https://souju.ai")!),
+              let html = String(data: data, encoding: .utf8) else { return }
+        let pattern = #"https://[^" ]+\.(?:jpg|png|webp)"#
+        if let re = try? NSRegularExpression(pattern: pattern) {
+            let range = NSRange(html.startIndex..., in: html)
+            for m in re.matches(in: html, range: range) {
+                if let r = Range(m.range, in: html) {
+                    let u = String(html[r])
+                    if !u.contains("icon") { coverURL = URL(string: u); return }
+                }
+            }
         }
     }
     var dateText: String {
@@ -129,7 +146,23 @@ struct HomeView: View {
                                                 in: Capsule())
                             }
                             .frame(maxWidth: .infinity, minHeight: 196, alignment: .leading).padding(16)
-                            .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
+                            .background {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 22).fill(
+                                        LinearGradient(colors: [Color(red:0.98,green:0.85,blue:0.92),
+                                                                Color(red:0.88,green:0.85,blue:1)],
+                                                       startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    if let coverURL {
+                                        AsyncImage(url: coverURL) { img in
+                                            img.resizable().scaledToFill()
+                                        } placeholder: { Color.clear }
+                                        .opacity(0.55)
+                                        LinearGradient(colors: [.white.opacity(0.25), .white.opacity(0.75)],
+                                                       startPoint: .top, endPoint: .bottom)
+                                    }
+                                }.clipShape(RoundedRectangle(cornerRadius: 22))
+                            }
+                            .task { await loadCover() }
                             .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.9), lineWidth: 1))
                             .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.18), radius: 14, y: 6)
                         }.buttonStyle(PressStyle())
@@ -139,17 +172,35 @@ struct HomeView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("🌸 经期助手").font(.system(size: 16, weight: .bold)).foregroundStyle(kInk)
                                     if let d = PeriodStore().daysUntilNext {
-                                        HStack(alignment: .firstTextBaseline, spacing: 2) {
-                                            Text("\(d)").font(.system(size: 30, weight: .heavy))
-                                                .foregroundStyle(Color(red:0.96,green:0.45,blue:0.65))
-                                            Text("天后").font(.system(size: 12.5)).foregroundStyle(kSub)
+                                        HStack(spacing: 10) {
+                                            ZStack {
+                                                Circle().stroke(Color(red:0.96,green:0.60,blue:0.76).opacity(0.25), lineWidth: 5)
+                                                Circle().trim(from: 0, to: max(0.05, 1 - Double(d) / Double(max(PeriodStore().cycleLength, 1))))
+                                                    .stroke(Color(red:0.96,green:0.45,blue:0.65),
+                                                            style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                                                    .rotationEffect(.degrees(-90))
+                                                Text("\(d)").font(.system(size: 20, weight: .heavy))
+                                                    .foregroundStyle(Color(red:0.96,green:0.45,blue:0.65))
+                                            }.frame(width: 52, height: 52)
+                                            Text("天后\n下次经期").font(.system(size: 12.5)).foregroundStyle(kSub)
                                         }
                                     } else {
                                         Text("记录经期，自动预测").font(.system(size: 12.5)).foregroundStyle(kSub)
                                     }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                                .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 20))
+                                .background {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.65))
+                                        ForEach(0..<7, id: \.self) { i in
+                                            Text("🌸").font(.system(size: 11))
+                                                .offset(x: CGFloat(i * 26 - 70),
+                                                        y: petalShift ? 36 : -36)
+                                                .opacity(0.75)
+                                        }
+                                    }.clipShape(RoundedRectangle(cornerRadius: 20))
+                                }
+                                .onAppear { withAnimation(.linear(duration: 5).repeatForever(autoreverses: false)) { petalShift = true } }
                                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
                             }.buttonStyle(PressStyle())
                         }

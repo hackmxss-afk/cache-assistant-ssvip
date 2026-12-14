@@ -4,6 +4,8 @@ import SwiftUI
 struct WeatherCard: View {
     @State private var text = "苍溪天气加载中…"
     @State private var advice = ""
+    @State private var kind = "cloud"
+    @State private var rainShift = false
     var body: some View {
         HStack(spacing: 12) {
             Text("🌤️").font(.system(size: 30))
@@ -16,7 +18,25 @@ struct WeatherCard: View {
             Spacer()
         }
         .padding(16)
-        .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 20))
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.65))
+                if kind == "rain" {
+                    ForEach(0..<14, id: \.self) { i in
+                        Capsule().fill(Color(red:0.45,green:0.65,blue:1).opacity(0.45))
+                            .frame(width: 2, height: 14)
+                            .offset(x: CGFloat(i * 18 - 110), y: rainShift ? 34 : -34)
+                    }
+                } else if kind == "sun" {
+                    Circle().fill(Color(red:1,green:0.85,blue:0.35).opacity(0.55))
+                        .frame(width: 90, height: 90).blur(radius: 22)
+                        .offset(x: 90, y: -30)
+                } else if kind == "gray" {
+                    RoundedRectangle(cornerRadius: 20).fill(Color.gray.opacity(0.14))
+                }
+            }.clipShape(RoundedRectangle(cornerRadius: 20))
+        }
+        .onAppear { withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { rainShift = true } }
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
         .task { await load() }
     }
@@ -44,6 +64,7 @@ struct WeatherCard: View {
         case 95...99: desc = "雷雨"
         default: desc = "多云"
         }
+        kind = desc.contains("雨") ? "rain" : (desc == "晴" ? "sun" : (desc == "阴" || desc == "雾" ? "gray" : "cloud"))
         text = "苍溪 \(desc) \(Int(temp.rounded()))° · \(Int(minT.rounded()))~\(Int(maxT.rounded()))°"
         var tips: [String] = []
         if maxT < 8 { tips.append("穿厚外套/羽绒服，文燕注意保暖") }
