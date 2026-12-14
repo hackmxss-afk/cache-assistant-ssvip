@@ -11,7 +11,7 @@ struct PeriodRecord: Codable, Identifiable {
     var flow: String = "中"  // 少/中/多
 }
 
-@MainActor final class PeriodStore: ObservableObject {
+final class PeriodStore: ObservableObject {
     @Published var records: [PeriodRecord] = []
     private let key = "periodRecords"
     init() { load() }

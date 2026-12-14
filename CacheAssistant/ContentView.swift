@@ -67,7 +67,7 @@ struct HomeView: View {
         default: return "晚上好"
         }
     }
-    func loadCover() async {
+    @MainActor func loadCover() async {
         guard coverURL == nil,
               let (data, _) = try? await URLSession.shared.data(from: URL(string: "https://souju.ai")!),
               let html = String(data: data, encoding: .utf8) else { return }
@@ -120,7 +120,7 @@ struct HomeView: View {
                                 }
                             }
                         }
-                        .onChange(of: avatarItem) { _, item in
+                        .onChange(of: avatarItem) { item in
                             Task {
                                 if let data = try? await item?.loadTransferable(type: Data.self) {
                                     avatarData = data
