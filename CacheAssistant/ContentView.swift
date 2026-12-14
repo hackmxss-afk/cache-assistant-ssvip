@@ -80,7 +80,7 @@ struct HomeView: View {
                                 .foregroundStyle(LinearGradient(colors: [Color(red:0.93,green:0.45,blue:0.65),
                                                                         Color(red:0.58,green:0.45,blue:0.95)],
                                                                startPoint: .leading, endPoint: .trailing))
-                            Text("\(dateText) · 你的专属工具箱")
+                            Text("\(dateText) · 燕宝工具箱")
                                 .font(.system(size: 13)).foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
                         }
                         Spacer()
