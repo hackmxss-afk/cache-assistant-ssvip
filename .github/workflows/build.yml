@@ -1,0 +1,37 @@
+name: build-ipa
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore icon images
+        run: |
+          find CacheAssistant/Assets.xcassets -name "*.png.b64" | while read f; do
+            base64 -d -i "$f" -o "${f%.b64}"
+          done
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen
+      - name: Build unsigned
+        run: |
+          xcodebuild -project CacheAssistant.xcodeproj -scheme CacheAssistant \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/CacheAssistant.app Payload/
+          zip -r cache-assistant-ssvip.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cache-assistant-ssvip-ipa
+          path: cache-assistant-ssvip.ipa
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
