@@ -81,48 +81,6 @@ struct AppInfo: Identifiable {
         }
     }
 
-    func exportWeChat() {
-        busy = true
-        Task.detached {
-            guard let wx = await self.apps.first(where: { $0.bundleID == "com.tencent.xin" }) else {
-                await MainActor.run { self.busy = false; self.message = "没找到微信，先扫描" }; return
-            }
-            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            let out = docs.appendingPathComponent("WeChatExport")
-            try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-            let exts: Set<String> = ["jpg","jpeg","png","gif","mp4","mov","pdf","doc","docx","xls","xlsx","zip","amr","silk"]
-            var n = 0
-            if let en = FileManager.default.enumerator(atPath: wx.path + "/Documents") {
-                for case let f as String in en where exts.contains((f as NSString).pathExtension.lowercased()) {
-                    let src = wx.path + "/Documents/" + f
-                    let dst = out.appendingPathComponent((f as NSString).lastPathComponent)
-                    if !FileManager.default.fileExists(atPath: dst.path),
-                       (try? FileManager.default.copyItem(atPath: src, toPath: dst.path)) != nil { n += 1 }
-                }
-            }
-            await MainActor.run { self.busy = false; self.message = "导出 \(n) 个文件到文档目录 WeChatExport，可在「文件」App 里查看分享" }
-        }
-    }
-
-    func backup(_ app: AppInfo) { copyData(app, restore: false) }
-    func restore(_ app: AppInfo) { copyData(app, restore: true) }
-    private func copyData(_ app: AppInfo, restore: Bool) {
-        busy = true
-        Task.detached {
-            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            let bak = docs.appendingPathComponent("Backups/" + app.bundleID).path
-            for sub in ["/Documents", "/Library/Preferences"] {
-                let src = restore ? bak + sub : app.path + sub
-                let dst = restore ? app.path + sub : bak + sub
-                try? FileManager.default.createDirectory(atPath: (dst as NSString).deletingLastPathComponent,
-                                                         withIntermediateDirectories: true)
-                try? FileManager.default.removeItem(atPath: dst)
-                try? FileManager.default.copyItem(atPath: src, toPath: dst)
-            }
-            await MainActor.run { self.busy = false; self.message = (restore ? "已恢复 " : "已备份 ") + app.name }
-        }
-    }
-
     nonisolated static func size(_ path: String) -> Int64 {
         var total: Int64 = 0
         guard let en = FileManager.default.enumerator(atPath: path) else { return 0 }

@@ -69,7 +69,7 @@ struct ThemePicker: View {
             }
         }
         .padding(.horizontal, 14).frame(height: 40)
-        .background(.ultraThinMaterial, in: Capsule())
+        .background(.white.opacity(0.48), in: Capsule())
         .overlay(Capsule().stroke(.white.opacity(0.8), lineWidth: 1.2))
     }
 }
@@ -90,17 +90,17 @@ final class HeartRain: ObservableObject {
     private var lastSpawn = Date.distantPast
     func spawn(at p: CGPoint) {
         let now = Date()
-        guard now.timeIntervalSince(lastSpawn) > 0.06 else { return }
+        guard now.timeIntervalSince(lastSpawn) > 0.28 else { return }
         lastSpawn = now
         let emojis = ["💗", "💖", "💕", "🌸", "✨"]
-        for _ in 0..<3 {
+        for _ in 0..<2 {
             hearts.append(Heart(x: p.x + CGFloat.random(in: -26...26),
                                 y: p.y + CGFloat.random(in: -10...10),
                                 size: CGFloat.random(in: 18...34),
                                 drift: CGFloat.random(in: -50...50),
                                 emoji: emojis.randomElement()!))
         }
-        if hearts.count > 60 { hearts.removeFirst(hearts.count - 60) }
+        if hearts.count > 24 { hearts.removeFirst(hearts.count - 24) }
         let ids = Set(hearts.map(\.id))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in
             self?.hearts.removeAll { ids.contains($0.id) && Date().timeIntervalSince($0.born) > 1.7 }
@@ -241,7 +241,7 @@ struct VoiceToggleButton: View {
                 ? Color(red: 0.85, green: 0.45, blue: 0.60)
                 : Color(red: 0.45, green: 0.45, blue: 0.48))
             .padding(.horizontal, 14).frame(height: 32)
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(.white.opacity(0.48), in: Capsule())
             .overlay(Capsule().stroke(
                 LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.3)],
                                startPoint: .top, endPoint: .bottom), lineWidth: 1.2))
@@ -293,7 +293,13 @@ enum WallpaperMaker {
     }
 
     static func save(theme: AppTheme, completion: @escaping (Bool) -> Void) {
-        let image = make(theme: theme)
+        // 壁纸生成(1170x2532 绘制)放后台, 不卡界面
+        DispatchQueue.global(qos: .userInitiated).async {
+            let image = make(theme: theme)
+            saveImage(image, completion: completion)
+        }
+    }
+    private static func saveImage(_ image: UIImage, completion: @escaping (Bool) -> Void) {
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
                 DispatchQueue.main.async { completion(false) }
@@ -326,7 +332,7 @@ struct WallpaperButton: View {
             }
             .foregroundStyle(Color(red: 0.45, green: 0.55, blue: 0.85))
             .padding(.horizontal, 14).frame(height: 40)
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(.white.opacity(0.48), in: Capsule())
             .overlay(Capsule().stroke(.white.opacity(0.8), lineWidth: 1.2))
             .shadow(color: Color(red: 0.71, green: 0.59, blue: 0.78).opacity(0.25), radius: 8, y: 3)
         }

@@ -56,17 +56,28 @@ struct WalletView: View {
                     .background(kBlue, in: RoundedRectangle(cornerRadius: 16))
             }
             SecondaryButton(title: "还原卡面") {
-                msg = Sys.restore(name: "wallet-" + target) ? "已还原，强退钱包重开" : "没有这张卡的备份"
+                msg = "处理中…"
+                let t = target
+                Sys.background({ Sys.restore(name: "wallet-" + t) }) { ok in
+                    msg = ok ? "已还原，强退钱包重开" : "没有这张卡的备份"
+                }
             }
             if !msg.isEmpty { Text(msg).font(.footnote).foregroundStyle(kSub) }
         }.padding(16).background(kGrayBg).navigationTitle("钱包卡面")
-        .onAppear { Sys.grantTrees(); cards = Sys.listDir(dir).filter { $0.hasSuffix(".pkpass") } }
+        .onAppear {
+            msg = "处理中…"
+            Sys.background({ Sys.grantTrees(); return Sys.listDir(dir).filter { $0.hasSuffix(".pkpass") } }) { r in
+                cards = r; msg = r.isEmpty ? "没找到钱包卡（通道没通或钱包里没卡）" : ""
+            }
+        }
         .onChange(of: picked) { item in
             guard let item, !target.isEmpty else { return }
             Task {
                 guard let data = try? await item.loadTransferable(type: Data.self),
                       let img = UIImage(data: data) else { msg = "图片读不出来"; return }
-                msg = applyCard(img) ? "换好了，强退钱包重开" : "这张卡没有可换的卡面文件"
+                msg = "处理中…"
+                let ok = await Task.detached { applyCard(img) }.value
+                msg = ok ? "换好了，强退钱包重开" : "这张卡没有可换的卡面文件"
             }
         }
     }
@@ -122,28 +133,41 @@ struct IconBadgeView: View {
                     .background(.white, in: RoundedRectangle(cornerRadius: 16))
                 Button("设置角标") {
                     guard let t = target else { msg = "先选 App"; return }
-                    msg = Badge.set(bundleID: t.bundleID, value: badgeText) ? "角标已改，注销桌面生效" : "角标改失败"
+                    msg = "处理中…"
+                    let v = badgeText
+                    Sys.background({ Badge.set(bundleID: t.bundleID, value: v) }) { ok in
+                        msg = ok ? "角标已改，注销桌面生效" : "角标改失败"
+                    }
                 }.frame(height: 48)
             }
             HStack(spacing: 8) {
                 SecondaryButton(title: "还原图标布局") {
-                    let ok = Sys.restore(name: "iconstate")
-                    _ = Sys.restore(name: "desirediconstate")
-                    msg = ok ? "已还原，注销桌面生效" : "没有布局备份"
+                    msg = "处理中…"
+                    Sys.background({
+                        let ok = Sys.restore(name: "iconstate")
+                        _ = Sys.restore(name: "desirediconstate")
+                        return ok
+                    }) { ok in msg = ok ? "已还原，注销桌面生效" : "没有布局备份" }
                 }
                 SecondaryButton(title: "清除全部角标") {
-                    msg = Badge.clearAll() ? "已清除，注销桌面生效" : "清除失败"
+                    msg = "处理中…"
+                    Sys.background({ Badge.clearAll() }) { ok in
+                        msg = ok ? "已清除，注销桌面生效" : "清除失败"
+                    }
                 }
             }
             if !msg.isEmpty { Text(msg).font(.footnote).foregroundStyle(kSub) }
             Color.clear.frame(height: 60)
         }.padding(16).background(kGrayBg).navigationTitle("App 图标与角标")
+        .onAppear { if store.apps.isEmpty && !store.busy { store.scan() } }
         .onChange(of: picked) { item in
             guard let item, let t = target else { return }
             Task {
                 guard let data = try? await item.loadTransferable(type: Data.self),
                       let img = UIImage(data: data) else { msg = "图片读不出来"; return }
-                msg = applyIcon(img, app: t) ? "图标换好了，注销桌面生效" : "换图标失败"
+                msg = "处理中…"
+                let ok = await Task.detached { applyIcon(img, app: t) }.value
+                msg = ok ? "图标换好了，注销桌面生效" : "换图标失败"
             }
         }
     }
@@ -270,12 +294,19 @@ struct StatusBarView: View {
                 field("时钟文字（空=不改）", $clock)
                 field("电量百分比数字（空=不改）", $battery)
                 Toggle("隐藏 VPN 图标", isOn: $hideVPN).frame(height: 48).tint(kBlue)
-                PrimaryButton(title: "应用状态栏") { msg = apply() ? "已应用，注销桌面生效" : "写入失败" }
+                PrimaryButton(title: "应用状态栏") {
+                    msg = "处理中…"
+                    Sys.background({ apply() }) { ok in msg = ok ? "已应用，注销桌面生效" : "写入失败" }
+                }
                 SecondaryButton(title: "还原状态栏") {
-                    Sys.grantTrees()
-                    try? FileManager.default.removeItem(atPath: path)
-                    try? FileManager.default.removeItem(atPath: kLib + "/SpringBoard/statusBarOverrides")
-                    msg = "已还原，请立即重启手机，不要先注销"
+                    msg = "处理中…"
+                    let p = path
+                    Sys.background({
+                        Sys.grantTrees()
+                        try? FileManager.default.removeItem(atPath: p)
+                        try? FileManager.default.removeItem(atPath: kLib + "/SpringBoard/statusBarOverrides")
+                        return true
+                    }) { _ in msg = "已还原，请立即重启手机，不要先注销" }
                 }
                 if !msg.isEmpty { Text(msg).font(.footnote).foregroundStyle(kSub) }
                 Color.clear.frame(height: 70)
@@ -390,7 +421,10 @@ struct TweaksView: View {
                     set: { v in states[item.id] = v; apply(item, v) }))
                 .frame(height: 48).tint(kBlue)
             }.listStyle(.plain).scrollContentBackground(.hidden)
-            SecondaryButton(title: "全部还原") { msg = restoreAll() }
+            SecondaryButton(title: "全部还原") {
+                msg = "处理中…"
+                Sys.background({ restoreAllWork() }) { r in msg = r; loadStates() }
+            }
             if !msg.isEmpty { Text(msg).font(.footnote).foregroundStyle(kSub) }
             Color.clear.frame(height: 60)
         }.padding(16).background(kGrayBg).navigationTitle("相机与系统开关")
@@ -398,21 +432,26 @@ struct TweaksView: View {
     }
     func path(_ domain: String) -> String { kLib + "/Preferences/" + domain + ".plist" }
     func loadStates() {
-        Sys.grantTrees()
-        for item in items {
-            let d = Sys.readPlist(path(item.domain)) ?? [:]
-            if item.key == "__seconds__" {
-                states[item.id] = d["AppleICUTimeFormatStrings"] != nil
-            } else if item.falseMeansOn {
-                states[item.id] = (d[item.key] as? Bool) == false
-            } else {
-                states[item.id] = (d[item.key] as? Bool) == true
+        msg = "处理中…"
+        let list = items
+        Sys.background({
+            Sys.grantTrees()
+            var out: [String: Bool] = [:]
+            for item in list {
+                let d = Sys.readPlist(kLib + "/Preferences/" + item.domain + ".plist") ?? [:]
+                if item.key == "__seconds__" {
+                    out[item.id] = d["AppleICUTimeFormatStrings"] != nil
+                } else if item.falseMeansOn {
+                    out[item.id] = (d[item.key] as? Bool) == false
+                } else {
+                    out[item.id] = (d[item.key] as? Bool) == true
+                }
             }
-        }
+            return out
+        }) { r in states = r; msg = "" }
     }
     func apply(_ item: Item, _ on: Bool) {
         let p = path(item.domain)
-        Sys.backupOnce(name: "prefs-" + item.domain, path: p)
         var keys: [String: Any?] = [:]
         if item.key == "__seconds__" {
             keys["AppleICUTimeFormatStrings"] = on ? ["1": "HH:mm:ss", "2": "HH:mm:ss"] : nil
@@ -422,15 +461,18 @@ struct TweaksView: View {
             keys[item.key] = on ? true : nil
             for c in item.companion { keys[c] = on ? true : nil }
         }
-        msg = Sys.setPlistKeys(name: "prefs-" + item.domain, path: p, keys: keys, binary: true)
-            ? "已写入，重启手机生效" : "写入失败"
+        msg = "处理中…"
+        let name = "prefs-" + item.domain
+        Sys.background({
+            Sys.backupOnce(name: name, path: p)
+            return Sys.setPlistKeys(name: name, path: p, keys: keys, binary: true)
+        }) { ok in msg = ok ? "已写入，重启手机生效" : "写入失败" }
     }
-    func restoreAll() -> String {
+    func restoreAllWork() -> String {
         var n = 0
         for domain in Set(items.map(\.domain)) {
             if Sys.restore(name: "prefs-" + domain) { n += 1 }
         }
-        loadStates()
         return n > 0 ? "已还原 \(n) 个偏好文件，重启手机生效" : "没有备份"
     }
 }
@@ -444,11 +486,18 @@ struct CallToneView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("把通话录音开始/结束的提示音换成静音。原文件自动备份，可还原。注意：有些地区录音告知是规定，静音前想清楚。")
                 .foregroundStyle(kSub)
-            PrimaryButton(title: "静音提示音") { msg = silence() }
+            PrimaryButton(title: "静音提示音") {
+                msg = "处理中…"
+                Sys.background({ silence() }) { r in msg = r }
+            }
             SecondaryButton(title: "还原提示音") {
-                var n = 0
-                for f in files where Sys.restore(name: "tone-" + f) { n += 1 }
-                msg = n > 0 ? "已还原 \(n) 个文件" : "没有备份"
+                msg = "处理中…"
+                let list = files
+                Sys.background({
+                    var n = 0
+                    for f in list where Sys.restore(name: "tone-" + f) { n += 1 }
+                    return n
+                }) { n in msg = n > 0 ? "已还原 \(n) 个文件" : "没有备份" }
             }
             if !msg.isEmpty { Text(msg).font(.footnote).foregroundStyle(kSub) }
             Spacer()

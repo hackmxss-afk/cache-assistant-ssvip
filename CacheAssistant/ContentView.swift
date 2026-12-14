@@ -15,9 +15,7 @@ struct ContentView: View {
             Group {
                 switch tab {
                 case 0: NavigationStack { HomeView(store: store) }
-                case 1: NavigationStack { BeautifyView(store: store) }
-                case 2: NavigationStack { DesktopView(store: store) }
-                default: NavigationStack { FilesView(store: store) }
+                default: NavigationStack { BeautifyView(store: store) }
                 }
             }
             if splash {
@@ -30,7 +28,7 @@ struct ContentView: View {
                     }
             }
             HStack(spacing: 4) {
-                ForEach(Array(["首页", "美化", "桌面", "文件"].enumerated()), id: \.offset) { i, name in
+                ForEach(Array(["首页", "美化"].enumerated()), id: \.offset) { i, name in
                     Button(name) { withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { tab = i } }
                         .font(.system(size: 14, weight: tab == i ? .bold : .regular))
                         .foregroundStyle(tab == i ? Color(red:0.55,green:0.35,blue:0.85) : Color(red:0.45,green:0.45,blue:0.48))
@@ -55,7 +53,7 @@ struct ContentView: View {
                 LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.2), .white.opacity(0.6)],
                                startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
             .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.25), radius: 18, y: 8)
-            .padding(.horizontal, 16).padding(.bottom, 10)
+            .padding(.horizontal, 70).padding(.bottom, 10)
             HeartRainView(rain: hearts)
             if shake.fireworks {
                 FireworksView().transition(.opacity)
@@ -63,8 +61,8 @@ struct ContentView: View {
         }
         .background(WenYanBackground())
         .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { v in hearts.spawn(at: v.location) }
+            SpatialTapGesture()
+                .onEnded { v in hearts.spawn(at: v.location) }
         )
         .onAppear {
             shake.start()
@@ -83,8 +81,7 @@ struct HomeView: View {
     @ObservedObject var tm = ThemeManager.shared
     @State private var avatarItem: PhotosPickerItem?
     @State private var posterIdx = 1
-    @State private var petalShift = false
-    @State private var avatarData: Data? = UserDefaults.standard.data(forKey: "avatarImage")
+    @State private var avatarImage: UIImage? = UserDefaults.standard.data(forKey: "avatarImage").flatMap(UIImage.init(data:))
     var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
         switch h {
@@ -101,22 +98,21 @@ struct HomeView: View {
     }
     var body: some View {
         ZStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(greeting).font(.system(size: 15)).foregroundStyle(kSub)
-                            Text("燕宝宝").font(.custom("STXingkai", size: 40))
+                            Text(greeting).font(.system(size: 13)).foregroundStyle(kSub)
+                            Text("燕宝宝").font(.custom("STXingkai", size: 33))
                                 .foregroundStyle(LinearGradient(colors: tm.theme.nameGradient,
                                                                startPoint: .leading, endPoint: .trailing))
                             Text("\(dateText) · 燕宝工具箱")
-                                .font(.system(size: 13)).foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
+                                .font(.system(size: 12)).foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
                         }
                         Spacer()
                         PhotosPicker(selection: $avatarItem, matching: .images) {
-                            if let data = avatarData, let ui = UIImage(data: data) {
+                            if let ui = avatarImage {
                                 Image(uiImage: ui).resizable().scaledToFill()
-                                    .frame(width: 52, height: 52)
+                                    .frame(width: 46, height: 46)
                                     .clipShape(RoundedRectangle(cornerRadius: 16))
                                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.9), lineWidth: 1.5))
                                     .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
@@ -126,17 +122,25 @@ struct HomeView: View {
                                         .fill(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
                                                                       Color(red:0.65,green:0.55,blue:0.98)],
                                                              startPoint: .topLeading, endPoint: .bottomTrailing))
-                                        .frame(width: 52, height: 52)
+                                        .frame(width: 46, height: 46)
                                         .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
-                                    Text("👑").font(.system(size: 26))
+                                    Text("👑").font(.system(size: 23))
                                 }
                             }
                         }
                         .onChange(of: avatarItem) { item in
                             Task {
-                                if let data = try? await item?.loadTransferable(type: Data.self) {
-                                    avatarData = data
-                                    UserDefaults.standard.set(data, forKey: "avatarImage")
+                                // 头像降采样到 180px 再存, 解码/渲染都便宜
+                                if let data = try? await item?.loadTransferable(type: Data.self),
+                                   let img = UIImage(data: data) {
+                                    let side: CGFloat = 180
+                                    let small = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+                                        img.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+                                    }
+                                    avatarImage = small
+                                    if let jpg = small.jpegData(compressionQuality: 0.85) {
+                                        UserDefaults.standard.set(jpg, forKey: "avatarImage")
+                                    }
                                 }
                             }
                         }
@@ -153,12 +157,12 @@ struct HomeView: View {
                         WallpaperButton()
                     }.padding(.horizontal, 6)
                     DailyQuoteCard()
-                    HStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .top, spacing: 10) {
                         NavigationLink { DramaView() } label: {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("🎬").font(.system(size: 34))
-                                Text("追剧").font(.system(size: 22, weight: .heavy)).foregroundStyle(kInk)
-                                Text("搜剧看剧\n横屏播放").font(.system(size: 12.5)).foregroundStyle(kSub)
+                                Text("🎬").font(.system(size: 26))
+                                Text("追剧").font(.system(size: 20, weight: .heavy)).foregroundStyle(.white)
+                                Text("搜剧看剧\n横屏播放").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.92))
                                 Spacer()
                                 Text("开始看 ›").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
                                     .padding(.horizontal, 14).frame(height: 32)
@@ -167,21 +171,20 @@ struct HomeView: View {
                                                                startPoint: .leading, endPoint: .trailing),
                                                 in: Capsule())
                             }
-                            .frame(maxWidth: .infinity, minHeight: 196, alignment: .leading).padding(16)
+                            .frame(maxWidth: .infinity, minHeight: 148, alignment: .leading).padding(14)
                             .background {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 22).fill(.ultraThinMaterial)
+                                    // 封面近乎实图显示, 只压一层底部暗渐变衬文字
                                     Image("poster\(posterIdx)").resizable().scaledToFill()
-                                        .opacity(0.55)
+                                        .opacity(0.96)
                                         .animation(.easeInOut(duration: 0.8), value: posterIdx)
-                                    LinearGradient(colors: [Color(red:0.98,green:0.85,blue:0.92).opacity(0.30),
-                                                            Color(red:0.88,green:0.85,blue:1).opacity(0.45)],
+                                    LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.38)],
                                                    startPoint: .top, endPoint: .bottom)
                                 }.clipShape(RoundedRectangle(cornerRadius: 22))
                             }
                             .task {
                                 while !Task.isCancelled {
-                                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                                    try? await Task.sleep(nanoseconds: 6_000_000_000)
                                     withAnimation(.easeInOut(duration: 0.8)) {
                                         posterIdx = posterIdx % 4 + 1
                                     }
@@ -192,7 +195,7 @@ struct HomeView: View {
                                                startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
                             .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.22), radius: 14, y: 6)
                         }.buttonStyle(PressStyle())
-                        VStack(spacing: 12) {
+                        VStack(spacing: 8) {
                             WeatherCard()
                             NavigationLink { PeriodView() } label: {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -214,10 +217,10 @@ struct HomeView: View {
                                         Text("记录经期，自动预测").font(.system(size: 12.5)).foregroundStyle(kSub)
                                     }
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                                 .background {
                                     ZStack {
-                                        RoundedRectangle(cornerRadius: 20).fill(.ultraThinMaterial)
+                                        RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.38))
                                         RoundedRectangle(cornerRadius: 20).fill(
                                             LinearGradient(colors: [Color(red:1,green:0.72,blue:0.85).opacity(0.26),
                                                                     Color(red:1,green:0.88,blue:0.93).opacity(0.14)],
@@ -225,12 +228,11 @@ struct HomeView: View {
                                         ForEach(0..<7, id: \.self) { i in
                                             Text("🌸").font(.system(size: 11))
                                                 .offset(x: CGFloat(i * 26 - 70),
-                                                        y: petalShift ? 36 : -36)
+                                                        y: CGFloat((i % 3) * 22 - 22))
                                                 .opacity(0.75)
                                         }
                                     }.clipShape(RoundedRectangle(cornerRadius: 20))
                                 }
-                                .onAppear { withAnimation(.linear(duration: 5).repeatForever(autoreverses: false)) { petalShift = true } }
                                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(
                                     LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
                                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
@@ -241,25 +243,24 @@ struct HomeView: View {
                     NavigationLink { CleanView(store: store) } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("清理缓存").font(.system(size: 19, weight: .bold)).foregroundStyle(kInk)
+                                Text("清理缓存").font(.system(size: 17, weight: .bold)).foregroundStyle(kInk)
                                 Text("扫描各 App 缓存，一键释放空间")
-                                    .font(.system(size: 13)).foregroundStyle(kSub)
+                                    .font(.system(size: 12)).foregroundStyle(kSub)
                             }
                             Spacer()
                             Text("进入 ›").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                                .padding(.horizontal, 18).frame(height: 40)
+                                .padding(.horizontal, 16).frame(height: 36)
                                 .background(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
                                                                     Color(red:0.65,green:0.55,blue:0.98)],
                                                            startPoint: .leading, endPoint: .trailing),
                                             in: Capsule())
                         }
-                        .padding(18)
+                        .padding(14)
                         .glassCard(corner: 22, tint: [Color(red:0.85,green:0.95,blue:0.90).opacity(0.26),
                                                       Color(red:0.88,green:0.92,blue:1).opacity(0.26)])
                     }.buttonStyle(PressStyle())
-                    Color.clear.frame(height: 100)
-                }.padding(.horizontal, 16).padding(.top, 12)
-            }
+                    Spacer(minLength: 0)
+                }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 72)
             .background(WenYanBackground())
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -352,71 +353,3 @@ struct CleanView: View {
     }
 }
 
-struct ExportView: View {
-    @ObservedObject var store: Store
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("把微信里的图片、视频、文件、语音批量复制到本 App 文档目录，再用「文件」App 或分享发出去。先在首页扫描一次。")
-                .foregroundStyle(kInk)
-            PrimaryButton(title: store.busy ? "导出中…" : "开始导出") { store.exportWeChat() }
-            if !store.message.isEmpty { Text(store.message).font(.footnote).foregroundStyle(kSub) }
-            Spacer()
-        }.padding(16).background(WenYanBackground()).navigationTitle("微信资料导出")
-    }
-}
-
-struct BackupView: View {
-    @ObservedObject var store: Store
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("重签前备份 App 数据，重签后恢复。先在首页扫描，再选 App。恢复会覆盖现有数据。")
-                .foregroundStyle(kSub)
-            List(store.apps) { app in
-                HStack {
-                    Text(app.name).foregroundStyle(kInk); Spacer()
-                    Button("备份") { store.backup(app) }.frame(height: 32)
-                    Button("恢复") { store.restore(app) }.frame(height: 32)
-                }
-            }.listStyle(.plain).scrollContentBackground(.hidden)
-            if !store.message.isEmpty { Text(store.message).font(.footnote).foregroundStyle(kSub) }
-        }.padding(16).background(WenYanBackground()).navigationTitle("侧载数据备份")
-    }
-}
-
-struct FilesView: View {
-    @ObservedObject var store: Store
-    @State private var path = "/private/var/mobile/Containers/Data/Application"
-    @State private var items: [String] = []
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            GroupCard {
-                NavigationLink { ExportView(store: store) } label: {
-                    FeatureRow(icon: "wechat", title: "微信资料导出", subtitle: "图片、视频、文件批量备份")
-                }
-                Divider().padding(.leading, 70)
-                NavigationLink { BackupView(store: store) } label: {
-                    FeatureRow(icon: "files", title: "侧载数据备份", subtitle: "重签不丢数据")
-                }
-            }.padding(.bottom, 8)
-            Text(path).font(.caption).foregroundStyle(kSub).lineLimit(2)
-            HStack(spacing: 8) {
-                SecondaryButton(title: "上一级") {
-                    path = (path as NSString).deletingLastPathComponent; reload()
-                }
-                SecondaryButton(title: "刷新") { reload() }
-            }
-            List(items, id: \.self) { name in
-                Button(name) {
-                    let p = path + "/" + name
-                    var isDir: ObjCBool = false
-                    if FileManager.default.fileExists(atPath: p, isDirectory: &isDir), isDir.boolValue {
-                        path = p; reload()
-                    }
-                }.foregroundStyle(kInk).frame(minHeight: 40)
-            }.listStyle(.plain).scrollContentBackground(.hidden)
-            Color.clear.frame(height: 70)
-        }.padding(16).background(WenYanBackground()).navigationTitle("文件")
-        .onAppear { Sys.grantTrees(); reload() }
-    }
-    func reload() { items = Sys.listDir(path).sorted() }
-}

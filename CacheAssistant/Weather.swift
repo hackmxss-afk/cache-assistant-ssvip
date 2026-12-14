@@ -8,7 +8,7 @@ struct WeatherCard: View {
     @State private var rainShift = false
     var body: some View {
         HStack(spacing: 12) {
-            Text("🌤️").font(.system(size: 30))
+            Text("🌤️").font(.system(size: 24))
             VStack(alignment: .leading, spacing: 3) {
                 Text(text).font(.system(size: 16, weight: .bold)).foregroundStyle(kInk)
                 if !advice.isEmpty {
@@ -17,10 +17,10 @@ struct WeatherCard: View {
             }
             Spacer()
         }
-        .padding(16)
+        .padding(12)
         .background {
             ZStack {
-                RoundedRectangle(cornerRadius: 20).fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.38))
                 RoundedRectangle(cornerRadius: 20).fill(
                     LinearGradient(colors: [Color(red:0.55,green:0.78,blue:1).opacity(0.20),
                                             Color(red:0.85,green:0.92,blue:1).opacity(0.12)],
@@ -29,18 +29,17 @@ struct WeatherCard: View {
                     ForEach(0..<14, id: \.self) { i in
                         Capsule().fill(Color(red:0.45,green:0.65,blue:1).opacity(0.45))
                             .frame(width: 2, height: 14)
-                            .offset(x: CGFloat(i * 18 - 110), y: rainShift ? 34 : -34)
+                            .offset(x: CGFloat(i * 18 - 110), y: CGFloat((i % 3) * 18 - 18))
                     }
                 } else if kind == "sun" {
-                    Circle().fill(Color(red:1,green:0.85,blue:0.35).opacity(0.55))
-                        .frame(width: 90, height: 90).blur(radius: 22)
+                    Circle().fill(Color(red:1,green:0.85,blue:0.35).opacity(0.35))
+                        .frame(width: 70, height: 70)
                         .offset(x: 90, y: -30)
                 } else if kind == "gray" {
                     RoundedRectangle(cornerRadius: 20).fill(Color.gray.opacity(0.14))
                 }
             }.clipShape(RoundedRectangle(cornerRadius: 20))
         }
-        .onAppear { withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { rainShift = true } }
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(
             LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
@@ -134,16 +133,16 @@ struct DailyQuoteCard: View {
         return URL(string: "https://picsum.photos/seed/wenyan\(day)\(theme)/800/360")!
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("❝").font(.system(size: 26, weight: .heavy))
+                Text("❝").font(.system(size: 20, weight: .heavy))
                     .foregroundStyle(Color(red:0.96,green:0.60,blue:0.76))
                 Spacer()
                 Text(dateText).font(.system(size: 11.5)).foregroundStyle(kSub)
             }
             Text(today)
-                .font(.system(size: 16, weight: .medium)).foregroundStyle(kInk)
-                .lineSpacing(5)
+                .font(.system(size: 14.5, weight: .medium)).foregroundStyle(kInk)
+                .lineSpacing(3).lineLimit(2)
             HStack {
                 Spacer()
                 Text("— 每日一句 💌").font(.system(size: 11.5)).foregroundStyle(kSub)
@@ -154,9 +153,9 @@ struct DailyQuoteCard: View {
                 LinearGradient(colors: [Color(red:1,green:0.88,blue:0.93), Color(red:0.88,green:0.86,blue:1)],
                                startPoint: .leading, endPoint: .trailing)
             }
-            .frame(height: 110).clipShape(RoundedRectangle(cornerRadius: 14))
+            .frame(height: 52).clipShape(RoundedRectangle(cornerRadius: 14))
         }
-        .padding(16)
+        .padding(12)
         .glassCard(corner: 20, tint: [Color(red:1,green:0.72,blue:0.85).opacity(0.28),
                                       Color(red:0.78,green:0.72,blue:1).opacity(0.28)])
     }

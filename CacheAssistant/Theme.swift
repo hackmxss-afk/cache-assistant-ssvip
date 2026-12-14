@@ -33,29 +33,24 @@ struct SSVIPBadge: View {
                                endPoint: shine ? .leading : .trailing),
                 in: Capsule())
             .overlay(Capsule().stroke(Color(red:0.83,green:0.69,blue:0.22).opacity(0.55), lineWidth: 1))
-            .onAppear { withAnimation(.linear(duration: 4).repeatForever(autoreverses: true)) { shine = true } }
     }
 }
 
-// 燕宝宝专属背景: 奶白→淡粉→淡蓝, 粉蓝金光晕缓慢流动, 超大淡水印
+// 燕宝宝专属背景: 静态径向渐变光晕(便宜, 无大模糊无常驻动画), 超大淡水印
 struct WenYanBackground: View {
     @ObservedObject var tm = ThemeManager.shared
-    @State private var drift = false
     var body: some View {
         ZStack {
             LinearGradient(colors: [Color(red:0.992,green:0.969,blue:0.980),
                                     Color(red:0.953,green:0.965,blue:0.992),
                                     Color(red:1,green:0.976,blue:0.941)],
                            startPoint: .top, endPoint: .bottom)
-            Circle().fill(tm.theme.glow[0].opacity(0.50))
-                .frame(width: 340, height: 340).blur(radius: 70)
-                .offset(x: drift ? -90 : -140, y: drift ? -260 : -320)
-            Circle().fill(tm.theme.glow[1].opacity(0.50))
-                .frame(width: 360, height: 360).blur(radius: 75)
-                .offset(x: drift ? 110 : 160, y: drift ? -140 : -200)
-            Circle().fill(tm.theme.glow[2].opacity(0.45))
-                .frame(width: 380, height: 380).blur(radius: 80)
-                .offset(x: drift ? 40 : -20, y: drift ? 340 : 400)
+            RadialGradient(colors: [tm.theme.glow[0].opacity(0.45), .clear],
+                           center: UnitPoint(x: 0.15, y: 0.08), startRadius: 0, endRadius: 340)
+            RadialGradient(colors: [tm.theme.glow[1].opacity(0.42), .clear],
+                           center: UnitPoint(x: 0.88, y: 0.22), startRadius: 0, endRadius: 350)
+            RadialGradient(colors: [tm.theme.glow[2].opacity(0.40), .clear],
+                           center: UnitPoint(x: 0.45, y: 0.98), startRadius: 0, endRadius: 370)
             Text("燕宝宝")
                 .font(.system(size: 110, weight: .heavy))
                 .foregroundStyle(Color(red:0.75,green:0.55,blue:0.71).opacity(0.10))
@@ -63,7 +58,6 @@ struct WenYanBackground: View {
                 .offset(x: 14, y: 90)
         }
         .ignoresSafeArea()
-        .onAppear { withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) { drift = true } }
     }
 }
 
@@ -138,7 +132,7 @@ extension View {
         self
             .background {
                 ZStack {
-                    RoundedRectangle(cornerRadius: corner).fill(.ultraThinMaterial)
+                    RoundedRectangle(cornerRadius: corner).fill(.white.opacity(0.38))
                     RoundedRectangle(cornerRadius: corner).fill(
                         LinearGradient(colors: tint, startPoint: .topLeading, endPoint: .bottomTrailing))
                 }

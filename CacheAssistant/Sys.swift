@@ -7,18 +7,45 @@ enum Sys {
     static var docs: URL { fm.urls(for: .documentDirectory, in: .userDomainMask)[0] }
     static var backupRoot: URL { docs.appendingPathComponent("SysBackups") }
 
+    // 通道授权只做一次并缓存: 每个路径授权成功后不再重复走 hotd0g, 避免卡界面
+    private static var grantedPaths = Set<String>()
+    private static var treesGranted = false
+    private static let grantLock = NSLock()
+
     @discardableResult
     static func grant(_ path: String) -> Bool {
+        grantLock.lock()
+        let cached = grantedPaths.contains(path)
+        grantLock.unlock()
+        if cached { return true }
         _ = hd_connect()
-        if let r = hd_photos_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { return true }
-        if let r = hd_fid_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { return true }
-        if let r = hd_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { return true }
-        return fm.isReadableFile(atPath: path)
+        var ok = false
+        if let r = hd_photos_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { ok = true }
+        else if let r = hd_fid_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { ok = true }
+        else if let r = hd_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { ok = true }
+        else { ok = fm.isReadableFile(atPath: path) }
+        if ok {
+            grantLock.lock(); grantedPaths.insert(path); grantLock.unlock()
+        }
+        return ok
     }
 
     static func grantTrees() {
+        grantLock.lock()
+        let done = treesGranted
+        grantLock.unlock()
+        guard !done else { return }
         for p in ["/private/var/mobile/Containers", "/private/var/mobile/Media", "/private/var/mobile/Library"] {
             _ = grant(p)
+        }
+        grantLock.lock(); treesGranted = true; grantLock.unlock()
+    }
+
+    // 重活(读/改系统文件)放后台线程, 结果回主线程, 界面不卡
+    static func background<T>(_ work: @escaping () -> T, done: @escaping (T) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let r = work()
+            DispatchQueue.main.async { done(r) }
         }
     }
 
