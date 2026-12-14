@@ -60,7 +60,10 @@ struct HomeView: View {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(greeting).font(.system(size: 15)).foregroundStyle(kSub)
-                            Text("文燕").font(.system(size: 36, weight: .heavy)).foregroundStyle(kInk)
+                            Text("文燕").font(.custom("STXingkai", size: 40))
+                                .foregroundStyle(LinearGradient(colors: [Color(red:0.93,green:0.45,blue:0.65),
+                                                                        Color(red:0.58,green:0.45,blue:0.95)],
+                                                               startPoint: .leading, endPoint: .trailing))
                             Text("\(dateText) · 你的专属工具箱")
                                 .font(.system(size: 13)).foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
                         }
