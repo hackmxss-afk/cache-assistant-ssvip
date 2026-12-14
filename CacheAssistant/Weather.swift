@@ -20,7 +20,11 @@ struct WeatherCard: View {
         .padding(16)
         .background {
             ZStack {
-                RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.65))
+                RoundedRectangle(cornerRadius: 20).fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 20).fill(
+                    LinearGradient(colors: [Color(red:0.55,green:0.78,blue:1).opacity(0.20),
+                                            Color(red:0.85,green:0.92,blue:1).opacity(0.12)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
                 if kind == "rain" {
                     ForEach(0..<14, id: \.self) { i in
                         Capsule().fill(Color(red:0.45,green:0.65,blue:1).opacity(0.45))
@@ -37,7 +41,10 @@ struct WeatherCard: View {
             }.clipShape(RoundedRectangle(cornerRadius: 20))
         }
         .onAppear { withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { rainShift = true } }
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(
+            LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+        .shadow(color: Color(red:0.55,green:0.70,blue:0.90).opacity(0.20), radius: 12, y: 5)
         .task { await load() }
     }
     func load() async {
@@ -150,11 +157,7 @@ struct DailyQuoteCard: View {
             .frame(height: 110).clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .padding(16)
-        .background(LinearGradient(colors: [Color(red:1,green:0.93,blue:0.96).opacity(0.85),
-                                           Color(red:0.94,green:0.92,blue:1).opacity(0.85)],
-                                   startPoint: .leading, endPoint: .trailing),
-                    in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
-        .shadow(color: Color(red:0.85,green:0.65,blue:0.80).opacity(0.15), radius: 12, y: 5)
+        .glassCard(corner: 20, tint: [Color(red:1,green:0.72,blue:0.85).opacity(0.28),
+                                      Color(red:0.78,green:0.72,blue:1).opacity(0.28)])
     }
 }

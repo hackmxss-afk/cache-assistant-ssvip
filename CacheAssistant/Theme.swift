@@ -131,3 +131,21 @@ struct SecondaryButton: View {
         }.buttonStyle(PressStyle())
     }
 }
+
+// 透明玻璃卡: 毛玻璃材质 + 半透明色调 + 边缘高光, 背景透过来
+extension View {
+    func glassCard(corner: CGFloat = 22, tint: [Color]) -> some View {
+        self
+            .background {
+                ZStack {
+                    RoundedRectangle(cornerRadius: corner).fill(.ultraThinMaterial)
+                    RoundedRectangle(cornerRadius: corner).fill(
+                        LinearGradient(colors: tint, startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: corner).stroke(
+                LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+            .shadow(color: Color(red: 0.71, green: 0.59, blue: 0.78).opacity(0.20), radius: 14, y: 6)
+    }
+}

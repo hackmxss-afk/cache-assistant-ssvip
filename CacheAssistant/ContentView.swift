@@ -82,7 +82,7 @@ struct HomeView: View {
     @ObservedObject var store: Store
     @ObservedObject var tm = ThemeManager.shared
     @State private var avatarItem: PhotosPickerItem?
-    @State private var coverURL: URL?
+    @State private var posterIdx = 1
     @State private var petalShift = false
     @State private var avatarData: Data? = UserDefaults.standard.data(forKey: "avatarImage")
     var greeting: String {
@@ -93,21 +93,6 @@ struct HomeView: View {
         case 12..<14: return "中午好"
         case 14..<18: return "下午好"
         default: return "晚上好"
-        }
-    }
-    @MainActor func loadCover() async {
-        guard coverURL == nil,
-              let (data, _) = try? await URLSession.shared.data(from: URL(string: "https://souju.ai")!),
-              let html = String(data: data, encoding: .utf8) else { return }
-        let pattern = #"https://[^" ]+\.(?:jpg|png|webp)"#
-        if let re = try? NSRegularExpression(pattern: pattern) {
-            let range = NSRange(html.startIndex..., in: html)
-            for m in re.matches(in: html, range: range) {
-                if let r = Range(m.range, in: html) {
-                    let u = String(html[r])
-                    if !u.contains("icon") { coverURL = URL(string: u); return }
-                }
-            }
         }
     }
     var dateText: String {
@@ -185,23 +170,27 @@ struct HomeView: View {
                             .frame(maxWidth: .infinity, minHeight: 196, alignment: .leading).padding(16)
                             .background {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 22).fill(
-                                        LinearGradient(colors: [Color(red:0.98,green:0.85,blue:0.92),
-                                                                Color(red:0.88,green:0.85,blue:1)],
-                                                       startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    if let coverURL {
-                                        AsyncImage(url: coverURL) { img in
-                                            img.resizable().scaledToFill()
-                                        } placeholder: { Color.clear }
+                                    RoundedRectangle(cornerRadius: 22).fill(.ultraThinMaterial)
+                                    Image("poster\(posterIdx)").resizable().scaledToFill()
                                         .opacity(0.55)
-                                        LinearGradient(colors: [.white.opacity(0.25), .white.opacity(0.75)],
-                                                       startPoint: .top, endPoint: .bottom)
-                                    }
+                                        .animation(.easeInOut(duration: 0.8), value: posterIdx)
+                                    LinearGradient(colors: [Color(red:0.98,green:0.85,blue:0.92).opacity(0.30),
+                                                            Color(red:0.88,green:0.85,blue:1).opacity(0.45)],
+                                                   startPoint: .top, endPoint: .bottom)
                                 }.clipShape(RoundedRectangle(cornerRadius: 22))
                             }
-                            .task { await loadCover() }
-                            .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.9), lineWidth: 1))
-                            .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.18), radius: 14, y: 6)
+                            .task {
+                                while !Task.isCancelled {
+                                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                                    withAnimation(.easeInOut(duration: 0.8)) {
+                                        posterIdx = posterIdx % 4 + 1
+                                    }
+                                }
+                            }
+                            .overlay(RoundedRectangle(cornerRadius: 22).stroke(
+                                LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+                            .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.22), radius: 14, y: 6)
                         }.buttonStyle(PressStyle())
                         VStack(spacing: 12) {
                             WeatherCard()
@@ -228,7 +217,11 @@ struct HomeView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                                 .background {
                                     ZStack {
-                                        RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.65))
+                                        RoundedRectangle(cornerRadius: 20).fill(.ultraThinMaterial)
+                                        RoundedRectangle(cornerRadius: 20).fill(
+                                            LinearGradient(colors: [Color(red:1,green:0.72,blue:0.85).opacity(0.26),
+                                                                    Color(red:1,green:0.88,blue:0.93).opacity(0.14)],
+                                                           startPoint: .topLeading, endPoint: .bottomTrailing))
                                         ForEach(0..<7, id: \.self) { i in
                                             Text("🌸").font(.system(size: 11))
                                                 .offset(x: CGFloat(i * 26 - 70),
@@ -238,7 +231,10 @@ struct HomeView: View {
                                     }.clipShape(RoundedRectangle(cornerRadius: 20))
                                 }
                                 .onAppear { withAnimation(.linear(duration: 5).repeatForever(autoreverses: false)) { petalShift = true } }
-                                .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 20).stroke(
+                                    LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
+                                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+                                .shadow(color: Color(red:0.90,green:0.60,blue:0.75).opacity(0.20), radius: 12, y: 5)
                             }.buttonStyle(PressStyle())
                         }
                     }
@@ -258,9 +254,8 @@ struct HomeView: View {
                                             in: Capsule())
                         }
                         .padding(18)
-                        .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
-                        .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.9), lineWidth: 1))
-                        .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.18), radius: 14, y: 6)
+                        .glassCard(corner: 22, tint: [Color(red:0.85,green:0.95,blue:0.90).opacity(0.26),
+                                                      Color(red:0.88,green:0.92,blue:1).opacity(0.26)])
                     }.buttonStyle(PressStyle())
                     Color.clear.frame(height: 100)
                 }.padding(.horizontal, 16).padding(.top, 12)
