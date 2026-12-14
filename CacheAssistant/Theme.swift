@@ -21,7 +21,7 @@ struct PressStyle: ButtonStyle {
 struct SSVIPBadge: View {
     @State private var shine = false
     var body: some View {
-        Text("✦ 文燕专属超级 SSVIP 版 ✦")
+        Text("✦ 超级 SSVIP 专属版 ✦")
             .font(.system(size: 13, weight: .heavy))
             .foregroundStyle(Color(red:0.54,green:0.43,blue:0.12))
             .padding(.horizontal, 14).frame(height: 32)

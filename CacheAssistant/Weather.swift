@@ -56,50 +56,64 @@ struct WeatherCard: View {
     }
 }
 
-// 每日一句: 本地文案库按日期轮换
+// 每日一句: 本地文案库按日期轮换, 甜美文艺
 struct DailyQuoteCard: View {
     static let quotes = [
-        "文燕，今天也要开开心心的，你笑起来最好看。",
-        "文燕，累了就歇会儿，剩下的交给我。",
-        "文燕，你是这个家里最亮的光。",
-        "文燕，今天的风很温柔，就像你一样。",
-        "文燕，记得吃早饭，胃要好好养。",
-        "文燕，不管多忙，都要留一点时间给自己。",
-        "文燕，你的努力我都看在眼里，辛苦了。",
-        "文燕，今天也要做自己的小太阳。",
-        "文燕，天冷加衣，别让我担心。",
-        "文燕，你值得所有美好的东西。",
-        "文燕，慢慢来，日子会越来越好的。",
-        "文燕，今天的你也闪闪发光。",
-        "文燕，喝杯热水，抱抱自己。",
-        "文燕，有你在，家才叫家。",
-        "文燕，心情不好就跟我说，我一直都在。",
-        "文燕，今天也要元气满满呀。",
-        "文燕，你的笑容能治愈一切不开心。",
-        "文燕，早点休息，梦里也要甜甜的。",
-        "文燕，你是我的骄傲，一直都是。",
-        "文燕，新的一天，新的好运气在等你。",
-        "文燕，别太累着自己，身体最重要。",
-        "文燕，今天想吃什么，我给你做。",
-        "文燕，你认真生活的样子真美。",
-        "文燕，愿你被这个世界温柔以待。",
-        "文燕，今天也要相信自己，你很棒。",
-        "文燕，雨天路滑，出门慢一点。",
-        "文燕，你的快乐就是我的快乐。",
-        "文燕，记得抬头看看天，心情会变好。",
-        "文燕，余生很长，慢慢陪你走。",
-        "文燕，今天也是爱你的一天。",
-        "文燕，好运正在来的路上。",
+        "文燕，今天的云朵都为你停留，你笑起来的样子，比阳光还要明媚 ☀️",
+        "文燕，愿你的每一天，都被温柔和好运轻轻拥抱 🌸",
+        "文燕，你是藏在平凡日子里，最甜的那颗糖 🍬",
+        "文燕，风会记得花的香，我会记得你的好 🌷",
+        "文燕，今天也要做个快乐的小仙女，烦恼通通退散 ✨",
+        "文燕，你眼里的星星，是我见过最美的风景 ⭐",
+        "文燕，慢慢来，你想要的都会如约而至 🕊️",
+        "文燕，愿你三冬暖，愿你春不寒，愿你天黑有灯，下雨有伞 ☂️",
+        "文燕，你的温柔，是这个世界最珍贵的宝藏 💎",
+        "文燕，今天的晚霞很美，但不及你万分之一 🌇",
+        "文燕，好好吃饭，好好睡觉，好好爱自己 🍚",
+        "文燕，你是人间四月天，温暖又明亮 🌿",
+        "文燕，所有的幸运，都是你善良的回响 🍀",
+        "文燕，愿你的梦里有星星，醒来有阳光 🌙",
+        "文燕，你值得被捧在手心里，细心呵护 🤲",
+        "文燕，今天也要元气满满，像向日葵一样向阳而生 🌻",
+        "文燕，你的笑容，是治愈一切的良药 💊",
+        "文燕，山水一程，三生有幸，余生请多指教 🏔️",
+        "文燕，愿你所到之处，遍地阳光 ☀️",
+        "文燕，你是我的小确幸，是平淡生活里的光 ✨",
+        "文燕，天冷了，记得把自己裹成小粽子 🧣",
+        "文燕，今天的你，也在闪闪发光呢 💫",
+        "文燕，愿你眼里有光，心中有爱，一路向阳 🌈",
+        "文燕，你的快乐，就是我最大的快乐 🎈",
+        "文燕，岁月静好，只因有你陪伴 🍃",
+        "文燕，新的一天，新的开始，你一定可以的 💪",
+        "文燕，你是落在我生命里的一束光 🌟",
+        "文燕，愿你被世界温柔以待，像你对待世界一样 🌍",
+        "文燕，今天也要开开心心，做最可爱的自己 🐰",
+        "文燕，余生很长，我想陪你慢慢走 👣",
+        "文燕，你是我的今天，也是我的每一个明天 💖",
     ]
     var today: String {
         let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
         return Self.quotes[day % Self.quotes.count]
     }
+    var dateText: String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日 EEEE"; return f.string(from: Date())
+    }
     var body: some View {
-        HStack(spacing: 12) {
-            Text("💌").font(.system(size: 26))
-            Text(today).font(.system(size: 15, weight: .medium)).foregroundStyle(kInk)
-            Spacer()
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("❝").font(.system(size: 26, weight: .heavy))
+                    .foregroundStyle(Color(red:0.96,green:0.60,blue:0.76))
+                Spacer()
+                Text(dateText).font(.system(size: 11.5)).foregroundStyle(kSub)
+            }
+            Text(today)
+                .font(.system(size: 16, weight: .medium)).foregroundStyle(kInk)
+                .lineSpacing(5)
+            HStack {
+                Spacer()
+                Text("— 每日一句 💌").font(.system(size: 11.5)).foregroundStyle(kSub)
+            }
         }
         .padding(16)
         .background(LinearGradient(colors: [Color(red:1,green:0.93,blue:0.96).opacity(0.85),
@@ -107,5 +121,6 @@ struct DailyQuoteCard: View {
                                    startPoint: .leading, endPoint: .trailing),
                     in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
+        .shadow(color: Color(red:0.85,green:0.65,blue:0.80).opacity(0.15), radius: 12, y: 5)
     }
 }

@@ -37,78 +37,135 @@ struct ContentView: View {
 
 struct HomeView: View {
     @ObservedObject var store: Store
+    @State private var splash = true
+    @State private var crownDrop = false
+    var greeting: String {
+        let h = Calendar.current.component(.hour, from: Date())
+        switch h {
+        case 5..<9: return "早上好"
+        case 9..<12: return "上午好"
+        case 12..<14: return "中午好"
+        case 14..<18: return "下午好"
+        default: return "晚上好"
+        }
+    }
+    var dateText: String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日 EEEE"; return f.string(from: Date())
+    }
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
-                                                          Color(red:0.65,green:0.55,blue:0.98)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 52, height: 52)
-                            .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
-                        Text("👑").font(.system(size: 26))
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("缓存助手").font(.system(size: 24, weight: .heavy)).foregroundStyle(kInk)
-                        Text("文燕的专属工具箱").font(.system(size: 13))
-                            .foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
-                    }
-                }.padding(.horizontal, 6)
-                SSVIPBadge().padding(.horizontal, 6).padding(.top, 16).padding(.bottom, 18)
-                DailyQuoteCard().padding(.bottom, 12)
-                WeatherCard().padding(.bottom, 12)
-
-                NavigationLink { CleanView(store: store) } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("清理缓存").font(.system(size: 19, weight: .bold)).foregroundStyle(kInk)
-                            Text("扫描各 App 缓存，一键释放空间")
-                                .font(.system(size: 13)).foregroundStyle(kSub)
+        ZStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(greeting).font(.system(size: 15)).foregroundStyle(kSub)
+                            Text("文燕").font(.system(size: 36, weight: .heavy)).foregroundStyle(kInk)
+                            Text("\(dateText) · 你的专属工具箱")
+                                .font(.system(size: 13)).foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
                         }
                         Spacer()
-                        Text("进入 ›").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                            .padding(.horizontal, 18).frame(height: 40)
-                            .background(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
-                                                                Color(red:0.65,green:0.55,blue:0.98)],
-                                                       startPoint: .leading, endPoint: .trailing),
-                                        in: Capsule())
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
+                                                              Color(red:0.65,green:0.55,blue:0.98)],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .frame(width: 52, height: 52)
+                                .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
+                            Text("👑").font(.system(size: 26))
+                        }
+                    }.padding(.horizontal, 6)
+                    SSVIPBadge().padding(.horizontal, 6)
+                    DailyQuoteCard()
+                    HStack(alignment: .top, spacing: 12) {
+                        NavigationLink { DramaView() } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("🎬").font(.system(size: 34))
+                                Text("追剧").font(.system(size: 22, weight: .heavy)).foregroundStyle(kInk)
+                                Text("搜剧看剧\n横屏播放").font(.system(size: 12.5)).foregroundStyle(kSub)
+                                Spacer()
+                                Text("开始看 ›").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 14).frame(height: 32)
+                                    .background(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
+                                                                        Color(red:0.65,green:0.55,blue:0.98)],
+                                                               startPoint: .leading, endPoint: .trailing),
+                                                in: Capsule())
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 196, alignment: .leading).padding(16)
+                            .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
+                            .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.9), lineWidth: 1))
+                            .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.18), radius: 14, y: 6)
+                        }.buttonStyle(PressStyle())
+                        VStack(spacing: 12) {
+                            WeatherCard()
+                            NavigationLink { PeriodView() } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("🌸 经期助手").font(.system(size: 16, weight: .bold)).foregroundStyle(kInk)
+                                    if let d = PeriodStore().daysUntilNext {
+                                        HStack(alignment: .firstTextBaseline, spacing: 2) {
+                                            Text("\(d)").font(.system(size: 30, weight: .heavy))
+                                                .foregroundStyle(Color(red:0.96,green:0.45,blue:0.65))
+                                            Text("天后").font(.system(size: 12.5)).foregroundStyle(kSub)
+                                        }
+                                    } else {
+                                        Text("记录经期，自动预测").font(.system(size: 12.5)).foregroundStyle(kSub)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                                .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 20))
+                                .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
+                            }.buttonStyle(PressStyle())
+                        }
                     }
-                    .padding(18)
-                    .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.9), lineWidth: 1))
-                    .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.18), radius: 14, y: 6)
-                }.buttonStyle(PressStyle())
-
-                HStack(spacing: 12) {
-                    NavigationLink { PeriodView() } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("🌸 经期助手").font(.system(size: 17, weight: .bold)).foregroundStyle(kInk)
-                            Text(PeriodStore().daysUntilNext.map { "距离下次还有 \($0) 天" } ?? "记录经期，自动预测")
-                                .font(.system(size: 12.5)).foregroundStyle(kSub)
+                    NavigationLink { CleanView(store: store) } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("清理缓存").font(.system(size: 19, weight: .bold)).foregroundStyle(kInk)
+                                Text("扫描各 App 缓存，一键释放空间")
+                                    .font(.system(size: 13)).foregroundStyle(kSub)
+                            }
+                            Spacer()
+                            Text("进入 ›").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                                .padding(.horizontal, 18).frame(height: 40)
+                                .background(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
+                                                                    Color(red:0.65,green:0.55,blue:0.98)],
+                                                           startPoint: .leading, endPoint: .trailing),
+                                            in: Capsule())
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                        .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
+                        .padding(18)
+                        .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
+                        .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.9), lineWidth: 1))
+                        .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.18), radius: 14, y: 6)
                     }.buttonStyle(PressStyle())
-                    NavigationLink { DramaView() } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("🎬 追剧").font(.system(size: 17, weight: .bold)).foregroundStyle(kInk)
-                            Text("搜剧看剧，横屏播放")
-                                .font(.system(size: 12.5)).foregroundStyle(kSub)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                        .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.9), lineWidth: 1))
-                    }.buttonStyle(PressStyle())
-                }.padding(.top, 12)
-
-                Color.clear.frame(height: 100)
-            }.padding(.horizontal, 16).padding(.top, 12)
+                    Color.clear.frame(height: 100)
+                }.padding(.horizontal, 16).padding(.top, 12)
+            }
+            .background(WenYanBackground())
+            .toolbar(.hidden, for: .navigationBar)
+            if splash {
+                ZStack {
+                    WenYanBackground()
+                    VStack(spacing: 14) {
+                        Text("👑").font(.system(size: 72))
+                            .offset(y: crownDrop ? 0 : -160)
+                            .opacity(crownDrop ? 1 : 0)
+                        Text("文燕").font(.system(size: 44, weight: .heavy)).foregroundStyle(kInk)
+                            .opacity(crownDrop ? 1 : 0)
+                        Text("✦ 超级 SSVIP 专属版 ✦")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(Color(red:0.54,green:0.43,blue:0.12))
+                            .opacity(crownDrop ? 1 : 0)
+                    }
+                }
+                .transition(.opacity)
+                .onAppear {
+                    withAnimation(.spring(response: 0.7, dampingFraction: 0.55)) { crownDrop = true }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                        withAnimation(.easeOut(duration: 0.5)) { splash = false }
+                    }
+                }
+            }
         }
-        .background(WenYanBackground())
-        .toolbar(.hidden, for: .navigationBar)
     }
 }
 
