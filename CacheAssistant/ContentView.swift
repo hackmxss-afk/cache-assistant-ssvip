@@ -137,7 +137,11 @@ struct HomeView: View {
                             }
                         }
                     }.padding(.horizontal, 6)
-                    SSVIPBadge().padding(.horizontal, 6)
+                    HStack(spacing: 10) {
+                        SSVIPBadge()
+                        Spacer()
+                        MusicToggleButton()
+                    }.padding(.horizontal, 6)
                     DailyQuoteCard()
                     HStack(alignment: .top, spacing: 12) {
                         NavigationLink { DramaView() } label: {
