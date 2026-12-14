@@ -19,20 +19,50 @@ struct PressStyle: ButtonStyle {
 }
 
 struct SSVIPBadge: View {
+    @State private var shine = false
     var body: some View {
-        Text("👑 文燕专属超级 SSVIP 版 👑")
-            .font(.system(size: 15, weight: .heavy))
-            .tracking(1)
-            .foregroundStyle(LinearGradient(colors: [Color(red:1,green:0.84,blue:0), Color(red:1,green:0.95,blue:0.6)],
-                                            startPoint: .leading, endPoint: .trailing))
-            .padding(.horizontal, 16).frame(height: 40)
-            .background(LinearGradient(colors: [Color(red:0.10,green:0.10,blue:0.18),
-                                                 Color(red:0.23,green:0.16,blue:0.35),
-                                                 Color(red:0.72,green:0.53,blue:0.04)],
-                                        startPoint: .leading, endPoint: .trailing),
-                        in: Capsule())
-            .overlay(Capsule().stroke(Color(red:1,green:0.84,blue:0).opacity(0.6), lineWidth: 1))
-            .shadow(color: Color(red:0.23,green:0.16,blue:0.35).opacity(0.45), radius: 12, y: 5)
+        Text("✦ 文燕专属超级 SSVIP 版 ✦")
+            .font(.system(size: 13, weight: .heavy))
+            .foregroundStyle(Color(red:0.54,green:0.43,blue:0.12))
+            .padding(.horizontal, 14).frame(height: 32)
+            .background(
+                LinearGradient(colors: [Color(red:1,green:0.985,blue:0.92),
+                                        Color(red:1,green:0.88,blue:0.59),
+                                        Color(red:1,green:0.985,blue:0.92)],
+                               startPoint: shine ? .trailing : .leading,
+                               endPoint: shine ? .leading : .trailing),
+                in: Capsule())
+            .overlay(Capsule().stroke(Color(red:0.83,green:0.69,blue:0.22).opacity(0.55), lineWidth: 1))
+            .onAppear { withAnimation(.linear(duration: 4).repeatForever(autoreverses: true)) { shine = true } }
+    }
+}
+
+// 文燕专属背景: 奶白→淡粉→淡蓝, 粉蓝金光晕缓慢流动, 超大淡水印
+struct WenYanBackground: View {
+    @State private var drift = false
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red:0.992,green:0.969,blue:0.980),
+                                    Color(red:0.953,green:0.965,blue:0.992),
+                                    Color(red:1,green:0.976,blue:0.941)],
+                           startPoint: .top, endPoint: .bottom)
+            Circle().fill(Color(red:1,green:0.72,blue:0.84).opacity(0.50))
+                .frame(width: 340, height: 340).blur(radius: 70)
+                .offset(x: drift ? -90 : -140, y: drift ? -260 : -320)
+            Circle().fill(Color(red:0.66,green:0.79,blue:1).opacity(0.50))
+                .frame(width: 360, height: 360).blur(radius: 75)
+                .offset(x: drift ? 110 : 160, y: drift ? -140 : -200)
+            Circle().fill(Color(red:1,green:0.88,blue:0.66).opacity(0.45))
+                .frame(width: 380, height: 380).blur(radius: 80)
+                .offset(x: drift ? 40 : -20, y: drift ? 340 : 400)
+            Text("文燕")
+                .font(.system(size: 140, weight: .heavy))
+                .foregroundStyle(Color(red:0.75,green:0.55,blue:0.71).opacity(0.10))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .offset(x: 14, y: 90)
+        }
+        .ignoresSafeArea()
+        .onAppear { withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) { drift = true } }
     }
 }
 
@@ -40,8 +70,9 @@ struct GroupCard<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(spacing: 0) { content }
-            .background(.white, in: RoundedRectangle(cornerRadius: 22))
-            .shadow(color: .black.opacity(0.04), radius: 8, y: 2)
+            .background(.white.opacity(0.60), in: RoundedRectangle(cornerRadius: 22))
+            .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.9), lineWidth: 1))
+            .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.12), radius: 10, y: 3)
     }
 }
 

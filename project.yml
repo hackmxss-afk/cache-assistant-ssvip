@@ -11,6 +11,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.songjunliang.cacheassistant
         SWIFT_OBJC_BRIDGING_HEADER: CacheAssistant/Bridging-Header.h
         INFOPLIST_FILE: CacheAssistant/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGNING_ALLOWED: NO
         TARGETED_DEVICE_FAMILY: "1,2"

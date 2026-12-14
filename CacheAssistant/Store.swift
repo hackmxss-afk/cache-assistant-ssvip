@@ -3,15 +3,23 @@ import Foundation
 struct AppInfo: Identifiable {
     var id: String { path }
     var name: String; var bundleID: String; var path: String; var cacheBytes: Int64
-    var cacheText: String { ByteCountFormatter.string(fromByteCount: cacheBytes, countStyle: .file) }
+    var cacheText: String { Store.fmt(cacheBytes) }
 }
 
 @MainActor final class Store: ObservableObject {
     @Published var apps: [AppInfo] = []
     @Published var busy = false
     @Published var message = ""
+    @Published var freedText = ""
+    @Published var scanned = false
     var total: Int64 { apps.reduce(0) { $0 + $1.cacheBytes } }
-    var totalText: String { ByteCountFormatter.string(fromByteCount: total, countStyle: .file) }
+    var totalText: String { Self.fmt(total) }
+    nonisolated static func fmt(_ b: Int64) -> String {
+        if b < 1024 { return "\(b) B" }
+        if b < 1024 * 1024 { return String(format: "%.0f KB", Double(b) / 1024) }
+        if b < 1024 * 1024 * 1024 { return String(format: "%.1f MB", Double(b) / 1048576) }
+        return String(format: "%.2f GB", Double(b) / 1073741824)
+    }
     var ratio: Double { min(1, Double(total) / 20_000_000_000) }
     let root = "/private/var/mobile/Containers/Data/Application"
     let fm = FileManager.default
@@ -46,7 +54,7 @@ struct AppInfo: Identifiable {
             }
             let sorted = list.sorted { $0.cacheBytes > $1.cacheBytes }
             await MainActor.run {
-                self.apps = sorted; self.busy = false
+                self.apps = sorted; self.busy = false; self.scanned = ok
                 self.message = ok ? "扫描完成，共 \(sorted.count) 个 App" : "通道没通：确认 iCloud Drive 能用，再重试"
             }
         }
@@ -66,9 +74,9 @@ struct AppInfo: Identifiable {
                 }
             }
             await MainActor.run {
-                self.busy = false
-                self.message = "清理完成，释放 " + ByteCountFormatter.string(fromByteCount: freed, countStyle: .file)
-                self.scan()
+                self.busy = false; self.apps = []; self.scanned = false
+                self.freedText = Self.fmt(freed)
+                self.message = "清理完成，释放 " + self.freedText
             }
         }
     }
@@ -127,6 +135,13 @@ struct AppInfo: Identifiable {
     nonisolated static func friendly(_ bid: String) -> String {
         ["com.tencent.xin": "微信", "com.ss.iphone.ugc.Aweme": "抖音",
          "com.meituan.imeituan": "美团", "com.sankuai.meituan.takeoutnew": "美团外卖",
-         "com.taobao.taobao4iphone": "淘宝", "com.alipay.iphoneclient": "支付宝"][bid] ?? bid
+         "com.taobao.taobao4iphone": "淘宝", "com.alipay.iphoneclient": "支付宝",
+         "com.tencent.mqq": "QQ", "com.jingdong.app.iphone": "京东",
+         "com.xunmeng.pinduoduo": "拼多多", "com.netease.cloudmusic": "网易云音乐",
+         "tv.danmaku.bilianime": "哔哩哔哩", "com.autonavi.amap": "高德地图",
+         "com.baidu.map": "百度地图", "com.apple.mobilesafari": "Safari",
+         "com.apple.MobileSMS": "信息", "com.apple.mobileslideshow": "照片",
+         "com.apple.camera": "相机", "com.apple.AppStore": "App Store"][bid]
+            ?? (bid.split(separator: ".").last.map(String.init) ?? bid)
     }
 }

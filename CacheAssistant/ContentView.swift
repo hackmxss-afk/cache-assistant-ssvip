@@ -31,51 +31,53 @@ struct ContentView: View {
             .shadow(color: .black.opacity(0.10), radius: 16, y: 6)
             .padding(.horizontal, 16).padding(.bottom, 10)
         }
-        .background(kGrayBg)
+        .background(WenYanBackground())
     }
 }
 
 struct HomeView: View {
     @ObservedObject var store: Store
-    @State private var confirm = false
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("缓存助手").font(.system(size: 30, weight: .heavy)).foregroundStyle(kInk)
-                    .padding(.horizontal, 6)
-                SSVIPBadge().padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 18)
-
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(store.apps.isEmpty ? "— GB" : store.totalText)
-                        .font(.system(size: 40, weight: .heavy)).foregroundStyle(.white)
-                    Text(store.apps.isEmpty ? "点一键清理，先扫描各 App 缓存" : "可以清理的缓存")
-                        .font(.system(size: 13)).foregroundStyle(.white.opacity(0.85)).padding(.top, 2)
-                    Button { store.apps.isEmpty ? store.scan() : (confirm = true) } label: {
-                        Text(store.busy ? "处理中…" : "一键清理")
-                            .font(.system(size: 16, weight: .bold)).foregroundStyle(kInk)
-                            .frame(maxWidth: .infinity).frame(height: 48)
-                            .background(.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 16))
-                    }.buttonStyle(PressStyle()).padding(.top, 16)
-                }
-                .padding(20)
-                .background(LinearGradient(colors: [kBlue, Color(red:0.43,green:0.70,blue:1)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing),
-                            in: RoundedRectangle(cornerRadius: 26))
-                .shadow(color: kBlue.opacity(0.35), radius: 18, y: 8)
-
-                if !store.apps.isEmpty {
-                    SectionTitle(text: "缓存排行")
-                    GroupCard {
-                        ForEach(Array(store.apps.prefix(8).enumerated()), id: \.element.id) { i, app in
-                            HStack {
-                                Text(app.name).font(.system(size: 16)).foregroundStyle(kInk)
-                                Spacer()
-                                Text(app.cacheText).foregroundStyle(kSub)
-                            }.padding(.horizontal, 16).frame(height: 48)
-                            if i < min(8, store.apps.count) - 1 { Divider().padding(.leading, 16) }
-                        }
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
+                                                          Color(red:0.65,green:0.55,blue:0.98)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .frame(width: 52, height: 52)
+                            .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
+                        Text("👑").font(.system(size: 26))
                     }
-                }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("缓存助手").font(.system(size: 24, weight: .heavy)).foregroundStyle(kInk)
+                        Text("文燕的专属工具箱").font(.system(size: 13))
+                            .foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
+                    }
+                }.padding(.horizontal, 6)
+                SSVIPBadge().padding(.horizontal, 6).padding(.top, 16).padding(.bottom, 18)
+
+                NavigationLink { CleanView(store: store) } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("清理缓存").font(.system(size: 19, weight: .bold)).foregroundStyle(kInk)
+                            Text("扫描各 App 缓存，一键释放空间")
+                                .font(.system(size: 13)).foregroundStyle(kSub)
+                        }
+                        Spacer()
+                        Text("进入 ›").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 18).frame(height: 40)
+                            .background(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
+                                                                Color(red:0.65,green:0.55,blue:0.98)],
+                                                       startPoint: .leading, endPoint: .trailing),
+                                        in: Capsule())
+                    }
+                    .padding(18)
+                    .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
+                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.9), lineWidth: 1))
+                    .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.18), radius: 14, y: 6)
+                }.buttonStyle(PressStyle())
 
                 SectionTitle(text: "常用")
                 GroupCard {
@@ -106,14 +108,63 @@ struct HomeView: View {
                     Divider().padding(.leading, 70)
                     NavigationLink { CallToneView() } label: { FeatureRow(icon: "voicememos", title: "通话录音提示音") }
                 }
-
-                if !store.message.isEmpty {
-                    Text(store.message).font(.footnote).foregroundStyle(kSub).padding(.top, 14)
-                }
-                Color.clear.frame(height: 80)
-            }.padding(.horizontal, 16).padding(.top, 22)
+                Color.clear.frame(height: 100)
+            }.padding(.horizontal, 16).padding(.top, 12)
         }
-        .background(kGrayBg)
+        .background(WenYanBackground())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+struct CleanView: View {
+    @ObservedObject var store: Store
+    @State private var confirm = false
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if store.busy {
+                    VStack(spacing: 12) {
+                        ProgressView().scaleEffect(1.4)
+                        Text("扫描中…").foregroundStyle(kSub)
+                    }.frame(maxWidth: .infinity).padding(.vertical, 60)
+                } else if !store.freedText.isEmpty && store.apps.isEmpty {
+                    VStack(spacing: 8) {
+                        Text("✨").font(.system(size: 44))
+                        Text("清理完成").font(.system(size: 22, weight: .bold)).foregroundStyle(kInk)
+                        Text("释放了 \(store.freedText)").foregroundStyle(kSub)
+                    }.frame(maxWidth: .infinity).padding(.vertical, 40)
+                    PrimaryButton(title: "再扫描一次") { store.freedText = ""; store.scan() }
+                } else if store.apps.isEmpty {
+                    Text("先扫描各 App 的缓存，看看能释放多少空间。只删缓存目录，不删聊天记录和资料。")
+                        .foregroundStyle(kSub)
+                    PrimaryButton(title: "开始扫描") { store.scan() }
+                } else {
+                    HStack {
+                        Text("可清理 \(store.totalText)").font(.system(size: 20, weight: .bold)).foregroundStyle(kInk)
+                        Spacer()
+                        Text("\(store.apps.count) 个 App").foregroundStyle(kSub)
+                    }
+                    GroupCard {
+                        ForEach(Array(store.apps.prefix(30).enumerated()), id: \.element.id) { i, app in
+                            HStack {
+                                Text(app.name).font(.system(size: 16)).foregroundStyle(kInk).lineLimit(1)
+                                Spacer()
+                                Text(app.cacheText).foregroundStyle(kSub)
+                            }.padding(.horizontal, 16).frame(height: 48)
+                            if i < min(30, store.apps.count) - 1 { Divider().padding(.leading, 16) }
+                        }
+                    }
+                    PrimaryButton(title: "一键清理") { confirm = true }
+                    SecondaryButton(title: "重新扫描") { store.scan() }
+                }
+                if !store.message.isEmpty {
+                    Text(store.message).font(.footnote).foregroundStyle(kSub)
+                }
+                Color.clear.frame(height: 100)
+            }.padding(16)
+        }
+        .background(WenYanBackground())
+        .navigationTitle("清理缓存")
         .confirmationDialog("只删各 App 的缓存目录（Library/Caches 和 tmp），不删聊天记录和资料。确定清理？",
                             isPresented: $confirm, titleVisibility: .visible) {
             Button("确定清理", role: .destructive) { store.clean() }
@@ -131,7 +182,7 @@ struct ExportView: View {
             PrimaryButton(title: store.busy ? "导出中…" : "开始导出") { store.exportWeChat() }
             if !store.message.isEmpty { Text(store.message).font(.footnote).foregroundStyle(kSub) }
             Spacer()
-        }.padding(16).background(kGrayBg).navigationTitle("微信资料导出")
+        }.padding(16).background(WenYanBackground()).navigationTitle("微信资料导出")
     }
 }
 
@@ -149,7 +200,7 @@ struct BackupView: View {
                 }
             }.listStyle(.plain).scrollContentBackground(.hidden)
             if !store.message.isEmpty { Text(store.message).font(.footnote).foregroundStyle(kSub) }
-        }.padding(16).background(kGrayBg).navigationTitle("侧载数据备份")
+        }.padding(16).background(WenYanBackground()).navigationTitle("侧载数据备份")
     }
 }
 
@@ -176,7 +227,7 @@ struct FilesView: View {
                 }.foregroundStyle(kInk).frame(minHeight: 40)
             }.listStyle(.plain).scrollContentBackground(.hidden)
             Color.clear.frame(height: 70)
-        }.padding(16).background(kGrayBg).navigationTitle("文件")
+        }.padding(16).background(WenYanBackground()).navigationTitle("文件")
         .onAppear { Sys.grantTrees(); reload() }
     }
     func reload() { items = Sys.listDir(path).sorted() }
