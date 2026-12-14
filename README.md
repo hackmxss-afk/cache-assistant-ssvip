@@ -1,4 +1,4 @@
-# 缓存助手 · 文燕专属超级 SSVIP 版
+# 缓存助手 · 燕宝宝专属超级 SSVIP 版
 
 基于 hotd0g 沙盒逃逸（Simon Münch / lostfnm，github.com/lostfnm/hotd0g，GPLv3）。
 美化/桌面整理思路参考 Facet（huami1314，GPLv3），代码自写，未整段复制。

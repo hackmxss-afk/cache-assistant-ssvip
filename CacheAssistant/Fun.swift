@@ -178,7 +178,7 @@ struct FireworksView: View {
             }
             VStack(spacing: 10) {
                 Text("🎆").font(.system(size: 54))
-                Text("文燕").font(.custom("STXingkai", size: 64))
+                Text("燕宝宝").font(.custom("STXingkai", size: 64))
                     .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.75, blue: 0.85),
                                                              Color(red: 1, green: 0.88, blue: 0.55)],
                                                     startPoint: .leading, endPoint: .trailing))
@@ -216,7 +216,7 @@ final class VoiceGreeter: ObservableObject {
         greeted = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) { [weak self] in
             guard let self, self.isOn else { return }
-            let u = AVSpeechUtterance(string: "文燕，欢迎回来")
+            let u = AVSpeechUtterance(string: "燕宝宝，欢迎回来")
             u.voice = AVSpeechSynthesisVoice(language: "zh-CN")
             u.rate = 0.46
             u.pitchMultiplier = 1.08
@@ -283,7 +283,7 @@ enum WallpaperMaker {
             }
             drawCentered("👑", font: .systemFont(ofSize: 300), color: .black, y: size.height * 0.34)
             let nameFont = UIFont(name: "STXingkai", size: 300) ?? .boldSystemFont(ofSize: 280)
-            drawCentered("文燕", font: nameFont,
+            drawCentered("燕宝宝", font: nameFont,
                          color: UIColor(theme.nameGradient[0]), y: size.height * 0.50)
             drawCentered("✦ 超级 SSVIP 专属版 ✦", font: .boldSystemFont(ofSize: 62),
                          color: UIColor(red: 0.54, green: 0.43, blue: 0.12, alpha: 1), y: size.height * 0.635)

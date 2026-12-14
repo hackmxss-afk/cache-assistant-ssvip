@@ -1,7 +1,7 @@
 import SwiftUI
 import PhotosUI
 
-// 缓存助手 · 文燕专属超级 SSVIP 版
+// 缓存助手 · 燕宝宝专属超级 SSVIP 版
 // 界面: Liquid Glass 规范; 沙盒逃逸 hotd0g (lostfnm) GPLv3; 美化思路参考 Facet (huami1314) GPLv3
 
 struct ContentView: View {
@@ -121,7 +121,7 @@ struct HomeView: View {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(greeting).font(.system(size: 15)).foregroundStyle(kSub)
-                            Text("文燕").font(.custom("STXingkai", size: 40))
+                            Text("燕宝宝").font(.custom("STXingkai", size: 40))
                                 .foregroundStyle(LinearGradient(colors: tm.theme.nameGradient,
                                                                startPoint: .leading, endPoint: .trailing))
                             Text("\(dateText) · 燕宝工具箱")
@@ -282,7 +282,7 @@ struct SplashView: View {
                 Text("👑").font(.system(size: 72))
                     .offset(y: crownDrop ? 0 : -160)
                     .opacity(crownDrop ? 1 : 0)
-                Text("文燕").font(.custom("STXingkai", size: 56))
+                Text("燕宝宝").font(.custom("STXingkai", size: 56))
                     .foregroundStyle(LinearGradient(colors: tm.theme.nameGradient,
                                                    startPoint: .leading, endPoint: .trailing))
                     .opacity(crownDrop ? 1 : 0)

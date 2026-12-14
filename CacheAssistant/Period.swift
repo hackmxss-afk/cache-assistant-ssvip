@@ -73,7 +73,7 @@ final class PeriodStore: ObservableObject {
         comps.hour = 9
         let content = UNMutableNotificationContent()
         content.title = "经期提醒 🌸"
-        content.body = "文燕，预计 2 天后经期要来，提前备好用品，注意保暖休息。"
+        content.body = "燕宝宝，预计 2 天后经期要来，提前备好用品，注意保暖休息。"
         content.sound = .default
         center.add(UNNotificationRequest(identifier: "period-reminder", content: content,
                                          trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))

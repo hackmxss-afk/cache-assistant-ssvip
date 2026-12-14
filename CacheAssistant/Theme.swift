@@ -37,7 +37,7 @@ struct SSVIPBadge: View {
     }
 }
 
-// 文燕专属背景: 奶白→淡粉→淡蓝, 粉蓝金光晕缓慢流动, 超大淡水印
+// 燕宝宝专属背景: 奶白→淡粉→淡蓝, 粉蓝金光晕缓慢流动, 超大淡水印
 struct WenYanBackground: View {
     @ObservedObject var tm = ThemeManager.shared
     @State private var drift = false
@@ -56,8 +56,8 @@ struct WenYanBackground: View {
             Circle().fill(tm.theme.glow[2].opacity(0.45))
                 .frame(width: 380, height: 380).blur(radius: 80)
                 .offset(x: drift ? 40 : -20, y: drift ? 340 : 400)
-            Text("文燕")
-                .font(.system(size: 140, weight: .heavy))
+            Text("燕宝宝")
+                .font(.system(size: 110, weight: .heavy))
                 .foregroundStyle(Color(red:0.75,green:0.55,blue:0.71).opacity(0.10))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .offset(x: 14, y: 90)
