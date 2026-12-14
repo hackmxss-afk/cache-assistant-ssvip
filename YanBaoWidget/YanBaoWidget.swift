@@ -60,6 +60,7 @@ struct Provider: TimelineProvider {
         "燕宝宝，今天也要开开心心，做最可爱的自己 🐰",
         "燕宝宝，余生很长，我想陪你慢慢走 👣",
         "燕宝宝，你是我的今天，也是我的每一个明天 💖",
+    ]
 }
 
 struct YanBaoWidgetView: View {
