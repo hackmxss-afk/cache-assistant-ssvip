@@ -43,6 +43,8 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>把文燕专属壁纸保存到相册</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>选图片换钱包卡面和 App 图标</string>
 	<key>UIApplicationSceneManifest</key>

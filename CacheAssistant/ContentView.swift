@@ -6,6 +6,8 @@ import PhotosUI
 
 struct ContentView: View {
     @StateObject var store = Store()
+    @StateObject var hearts = HeartRain()
+    @StateObject var shake = ShakeDetector()
     @State private var tab = 0
     @State private var splash = true
     var body: some View {
@@ -54,13 +56,31 @@ struct ContentView: View {
                                startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
             .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.25), radius: 18, y: 8)
             .padding(.horizontal, 16).padding(.bottom, 10)
+            HeartRainView(rain: hearts)
+            if shake.fireworks {
+                FireworksView().transition(.opacity)
+            }
         }
         .background(WenYanBackground())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in hearts.spawn(at: v.location) }
+        )
+        .onAppear {
+            shake.start()
+            VoiceGreeter.shared.greetOnce()
+            MusicPlayer.shared.autoStartIfNeeded()
+            if let d = PeriodStore().daysUntilNext {
+                UserDefaults(suiteName: "group.com.songjunliang.cacheassistant")?
+                    .set(d, forKey: "periodDaysUntil")
+            }
+        }
     }
 }
 
 struct HomeView: View {
     @ObservedObject var store: Store
+    @ObservedObject var tm = ThemeManager.shared
     @State private var avatarItem: PhotosPickerItem?
     @State private var coverURL: URL?
     @State private var petalShift = false
@@ -102,8 +122,7 @@ struct HomeView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(greeting).font(.system(size: 15)).foregroundStyle(kSub)
                             Text("文燕").font(.custom("STXingkai", size: 40))
-                                .foregroundStyle(LinearGradient(colors: [Color(red:0.93,green:0.45,blue:0.65),
-                                                                        Color(red:0.58,green:0.45,blue:0.95)],
+                                .foregroundStyle(LinearGradient(colors: tm.theme.nameGradient,
                                                                startPoint: .leading, endPoint: .trailing))
                             Text("\(dateText) · 燕宝工具箱")
                                 .font(.system(size: 13)).foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
@@ -137,10 +156,16 @@ struct HomeView: View {
                             }
                         }
                     }.padding(.horizontal, 6)
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         SSVIPBadge()
                         Spacer()
+                        VoiceToggleButton()
                         MusicToggleButton()
+                    }.padding(.horizontal, 6)
+                    HStack(spacing: 10) {
+                        ThemePicker()
+                        Spacer()
+                        WallpaperButton()
                     }.padding(.horizontal, 6)
                     DailyQuoteCard()
                     HStack(alignment: .top, spacing: 12) {
@@ -248,6 +273,7 @@ struct HomeView: View {
 
 // 开屏只在 App 启动时播一次（挂在 ContentView 顶层，切栏目不重播）
 struct SplashView: View {
+    @ObservedObject var tm = ThemeManager.shared
     @State private var crownDrop = false
     var body: some View {
         ZStack {
@@ -257,8 +283,7 @@ struct SplashView: View {
                     .offset(y: crownDrop ? 0 : -160)
                     .opacity(crownDrop ? 1 : 0)
                 Text("文燕").font(.custom("STXingkai", size: 56))
-                    .foregroundStyle(LinearGradient(colors: [Color(red:0.93,green:0.45,blue:0.65),
-                                                            Color(red:0.58,green:0.45,blue:0.95)],
+                    .foregroundStyle(LinearGradient(colors: tm.theme.nameGradient,
                                                    startPoint: .leading, endPoint: .trailing))
                     .opacity(crownDrop ? 1 : 0)
                 Text("✦ 超级 SSVIP 专属版 ✦")

@@ -39,6 +39,7 @@ struct SSVIPBadge: View {
 
 // 文燕专属背景: 奶白→淡粉→淡蓝, 粉蓝金光晕缓慢流动, 超大淡水印
 struct WenYanBackground: View {
+    @ObservedObject var tm = ThemeManager.shared
     @State private var drift = false
     var body: some View {
         ZStack {
@@ -46,13 +47,13 @@ struct WenYanBackground: View {
                                     Color(red:0.953,green:0.965,blue:0.992),
                                     Color(red:1,green:0.976,blue:0.941)],
                            startPoint: .top, endPoint: .bottom)
-            Circle().fill(Color(red:1,green:0.72,blue:0.84).opacity(0.50))
+            Circle().fill(tm.theme.glow[0].opacity(0.50))
                 .frame(width: 340, height: 340).blur(radius: 70)
                 .offset(x: drift ? -90 : -140, y: drift ? -260 : -320)
-            Circle().fill(Color(red:0.66,green:0.79,blue:1).opacity(0.50))
+            Circle().fill(tm.theme.glow[1].opacity(0.50))
                 .frame(width: 360, height: 360).blur(radius: 75)
                 .offset(x: drift ? 110 : 160, y: drift ? -140 : -200)
-            Circle().fill(Color(red:1,green:0.88,blue:0.66).opacity(0.45))
+            Circle().fill(tm.theme.glow[2].opacity(0.45))
                 .frame(width: 380, height: 380).blur(radius: 80)
                 .offset(x: drift ? 40 : -20, y: drift ? 340 : 400)
             Text("文燕")
