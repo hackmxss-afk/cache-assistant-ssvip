@@ -1,8 +1,10 @@
 name: build-ipa
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Restore icon images
@@ -29,9 +31,16 @@ jobs:
         with:
           name: cache-assistant-ssvip-ipa
           path: cache-assistant-ssvip.ipa
+      - name: Publish IPA to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          name: CacheAssistant latest build
+          files: cache-assistant-ssvip.ipa
       - name: Upload build log on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: build-log
           path: build.log
+          
