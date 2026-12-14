@@ -1,0 +1,16 @@
+name: CacheAssistant
+options: { bundleIdPrefix: com.songjunliang }
+targets:
+  CacheAssistant:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources: [CacheAssistant]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.songjunliang.cacheassistant
+        SWIFT_OBJC_BRIDGING_HEADER: CacheAssistant/Bridging-Header.h
+        INFOPLIST_FILE: CacheAssistant/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: NO
+        TARGETED_DEVICE_FAMILY: "1,2"

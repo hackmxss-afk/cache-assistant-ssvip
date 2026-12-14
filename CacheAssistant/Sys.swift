@@ -1,0 +1,93 @@
+import Foundation
+
+// 系统文件工具：所有改系统文件的功能都走这里，改前自动备份到文档目录 SysBackups/<名字>，
+// 一键还原 = 把备份拷回去。访问权靠 hotd0g (GPLv3, github.com/lostfnm/hotd0g)。
+enum Sys {
+    static let fm = FileManager.default
+    static var docs: URL { fm.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+    static var backupRoot: URL { docs.appendingPathComponent("SysBackups") }
+
+    @discardableResult
+    static func grant(_ path: String) -> Bool {
+        _ = hd_connect()
+        if let r = hd_photos_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { return true }
+        if let r = hd_fid_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { return true }
+        if let r = hd_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { return true }
+        return fm.isReadableFile(atPath: path)
+    }
+
+    static func grantTrees() {
+        for p in ["/private/var/mobile/Containers", "/private/var/mobile/Media", "/private/var/mobile/Library"] {
+            _ = grant(p)
+        }
+    }
+
+    // 备份单个文件/目录（只备份第一次，保留原始版）
+    static func backupOnce(name: String, path: String) {
+        let dst = backupRoot.appendingPathComponent(name)
+        guard !fm.fileExists(atPath: dst.path), fm.fileExists(atPath: path) else { return }
+        try? fm.createDirectory(at: backupRoot, withIntermediateDirectories: true)
+        try? fm.copyItem(atPath: path, toPath: dst.path)
+        // 记住原路径，还原时用
+        try? path.write(to: backupRoot.appendingPathComponent(name + ".path"),
+                        atomically: true, encoding: .utf8)
+    }
+
+    static func hasBackup(name: String) -> Bool {
+        fm.fileExists(atPath: backupRoot.appendingPathComponent(name).path)
+    }
+
+    @discardableResult
+    static func restore(name: String) -> Bool {
+        let src = backupRoot.appendingPathComponent(name)
+        guard let path = try? String(contentsOf: backupRoot.appendingPathComponent(name + ".path"),
+                                     encoding: .utf8) else { return false }
+        _ = grant((path as NSString).deletingLastPathComponent)
+        try? fm.removeItem(atPath: path)
+        do { try fm.copyItem(atPath: src.path, toPath: path); return true } catch { return false }
+    }
+
+    // plist 读写（自动备份）
+    static func readPlist(_ path: String) -> [String: Any]? {
+        _ = grant((path as NSString).deletingLastPathComponent)
+        guard let data = fm.contents(atPath: path) else { return nil }
+        return (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any]
+    }
+
+    @discardableResult
+    static func writePlist(name: String, path: String, dict: [String: Any], binary: Bool = false) -> Bool {
+        backupOnce(name: name, path: path)
+        _ = grant((path as NSString).deletingLastPathComponent)
+        guard let data = try? PropertyListSerialization.data(
+            fromPropertyList: dict, format: binary ? .binary : .xml, options: 0) else { return false }
+        do { try data.write(to: URL(fileURLWithPath: path)); return true } catch { return false }
+    }
+
+    // 改 plist 里几个键（嵌套用点分隔，如 "a.b.c"）
+    @discardableResult
+    static func setPlistKeys(name: String, path: String, keys: [String: Any?], binary: Bool = false) -> Bool {
+        var dict = readPlist(path) ?? [:]
+        for (k, v) in keys {
+            let parts = k.split(separator: ".").map(String.init)
+            dict = setNested(dict, parts, v)
+        }
+        return writePlist(name: name, path: path, dict: dict, binary: binary)
+    }
+
+    private static func setNested(_ dict: [String: Any], _ parts: [String], _ v: Any?) -> [String: Any] {
+        var d = dict
+        guard let first = parts.first else { return d }
+        if parts.count == 1 {
+            if let v = v { d[first] = v } else { d.removeValue(forKey: first) }
+        } else {
+            let sub = (d[first] as? [String: Any]) ?? [:]
+            d[first] = setNested(sub, Array(parts.dropFirst()), v)
+        }
+        return d
+    }
+
+    static func listDir(_ path: String) -> [String] {
+        _ = grant(path)
+        return (try? fm.contentsOfDirectory(atPath: path)) ?? []
+    }
+}
