@@ -5,7 +5,7 @@ struct WeatherCard: View {
     @State private var text = "苍溪天气加载中…"
     @State private var advice = ""
     @State private var kind = "cloud"
-    @State private var rainShift = false
+    @State private var anim = false
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Text(kind == "rain" ? "🌧️" : kind == "sun" ? "☀️" : "🌤️").font(.system(size: 22))
@@ -29,16 +29,24 @@ struct WeatherCard: View {
                                             Color(red:0.85,green:0.92,blue:1).opacity(0.12)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing))
                 if kind == "rain" {
-                    // 雨丝只在卡片底部边缘, 不压文字
-                    ForEach(0..<10, id: \.self) { i in
-                        Capsule().fill(Color(red:0.45,green:0.65,blue:1).opacity(0.30))
-                            .frame(width: 2, height: 10)
-                            .offset(x: CGFloat(i * 16 - 72), y: 34)
+                    // 雨丝动画: 细雨丝循环下落, 半透明不压字
+                    ForEach(0..<16, id: \.self) { i in
+                        Capsule().fill(Color(red:0.40,green:0.62,blue:1).opacity(0.38))
+                            .frame(width: 2, height: 13)
+                            .offset(x: CGFloat(i * 13 - 96),
+                                    y: anim ? 46 : -46)
+                            .animation(.linear(duration: 0.9 + Double(i % 5) * 0.14)
+                                        .repeatForever(autoreverses: false)
+                                        .delay(Double(i % 7) * 0.13), value: anim)
                     }
                 } else if kind == "sun" {
-                    Circle().fill(Color(red:1,green:0.85,blue:0.35).opacity(0.35))
-                        .frame(width: 70, height: 70)
-                        .offset(x: 90, y: -30)
+                    // 阳光光晕呼吸
+                    Circle().fill(RadialGradient(colors: [Color(red:1,green:0.85,blue:0.35).opacity(0.55), .clear],
+                                                 center: .center, startRadius: 4, endRadius: 52))
+                        .frame(width: 104, height: 104)
+                        .offset(x: 88, y: -34)
+                        .scaleEffect(anim ? 1.18 : 0.92)
+                        .animation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true), value: anim)
                 } else if kind == "gray" {
                     RoundedRectangle(cornerRadius: 20).fill(Color.gray.opacity(0.14))
                 }
@@ -48,6 +56,7 @@ struct WeatherCard: View {
             LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
         .shadow(color: Color(red:0.55,green:0.70,blue:0.90).opacity(0.20), radius: 12, y: 5)
+        .onAppear { anim = true }
         .task { await load() }
     }
     func load() async {
@@ -134,33 +143,45 @@ struct DailyQuoteCard: View {
         let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
         let themes = ["flowers","sunset","garden","sky","coffee","sea","forest","stars","rainbow","cat"]
         let theme = themes[day % themes.count]
-        return URL(string: "https://picsum.photos/seed/wenyan\(day)\(theme)/800/360")!
+        return URL(string: "https://picsum.photos/seed/yanbao\(day)\(theme)/900/520")!
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("❝").font(.system(size: 20, weight: .heavy))
-                    .foregroundStyle(Color(red:0.96,green:0.60,blue:0.76))
-                Spacer()
-                Text(dateText).font(.system(size: 11.5)).foregroundStyle(kSub)
+        // 意境图铺满整卡, 文字压在图上
+        ZStack(alignment: .bottomLeading) {
+            GeometryReader { geo in
+                AsyncImage(url: imageURL) { img in
+                    img.resizable().scaledToFill()
+                } placeholder: {
+                    LinearGradient(colors: [Color(red:0.12,green:0.16,blue:0.35),
+                                            Color(red:0.29,green:0.23,blue:0.48),
+                                            Color(red:0.56,green:0.35,blue:0.56)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+                .clipped()
             }
-            Text(today)
-                .font(.system(size: 14.5, weight: .medium)).foregroundStyle(kInk)
-                .lineSpacing(3).lineLimit(2)
-            HStack {
-                Spacer()
-                Text("— 每日一句 💌").font(.system(size: 11.5)).foregroundStyle(kSub)
+            LinearGradient(colors: [.black.opacity(0.30), .black.opacity(0.08), .black.opacity(0.45)],
+                           startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text("✦ 每 日 一 句 ✦").font(.system(size: 11, weight: .heavy))
+                        .foregroundStyle(Color(red:1,green:0.85,blue:0.92))
+                    Spacer(minLength: 0)
+                    Text(dateText).font(.system(size: 11)).foregroundStyle(.white.opacity(0.85))
+                }
+                Text("“\(today)”")
+                    .font(.system(size: 15.5, weight: .bold)).foregroundStyle(.white)
+                    .lineSpacing(4).lineLimit(3)
+                    .shadow(color: .black.opacity(0.45), radius: 4, y: 1)
             }
-            AsyncImage(url: imageURL) { img in
-                img.resizable().scaledToFill()
-            } placeholder: {
-                LinearGradient(colors: [Color(red:1,green:0.88,blue:0.93), Color(red:0.88,green:0.86,blue:1)],
-                               startPoint: .leading, endPoint: .trailing)
-            }
-            .frame(maxWidth: .infinity).frame(height: 52).clipped().clipShape(RoundedRectangle(cornerRadius: 14))
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(12)
-        .glassCard(corner: 20, tint: [Color(red:1,green:0.72,blue:0.85).opacity(0.28),
-                                      Color(red:0.78,green:0.72,blue:1).opacity(0.28)])
+        .frame(height: 132)
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(
+            LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+        .shadow(color: Color(red:0.55,green:0.45,blue:0.80).opacity(0.28), radius: 14, y: 6)
     }
 }
