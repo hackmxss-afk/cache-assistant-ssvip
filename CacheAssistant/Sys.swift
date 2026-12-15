@@ -8,6 +8,8 @@ enum Sys {
     static var backupRoot: URL { docs.appendingPathComponent("SysBackups") }
 
     // 通道授权只做一次并缓存: 每个路径授权成功后不再重复走 hotd0g, 避免卡界面
+    // 最近一次授权失败的真实阶段/错误, 给界面显示定位用
+    private(set) static var lastError = ""
     private static var grantedPaths = Set<String>()
     private static var treesGranted = false
     private static let grantLock = NSLock()
@@ -18,12 +20,26 @@ enum Sys {
         let cached = grantedPaths.contains(path)
         grantLock.unlock()
         if cached { return true }
-        _ = hd_connect()
+        let conn = hd_connect() as? [String: Any]
         var ok = false
-        if let r = hd_photos_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { ok = true }
-        else if let r = hd_fid_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { ok = true }
-        else if let r = hd_grant(path) as? [String: Any], (r["ok"] as? Bool) == true { ok = true }
-        else { ok = fm.isReadableFile(atPath: path) }
+        var errs: [String] = []
+        if (conn?["ok"] as? Bool) != true {
+            errs.append("connect: \(conn?["error"] ?? "?")")
+        }
+        let routes: [(String, (String) -> [String: Any]?)] = [
+            ("photos", { hd_photos_grant($0) as? [String: Any] }),
+            ("fid", { hd_fid_grant($0) as? [String: Any] }),
+            ("direct", { hd_grant($0) as? [String: Any] }),
+        ]
+        for (name, fn) in routes {
+            guard let r = fn(path) else { continue }
+            if (r["ok"] as? Bool) == true { ok = true; break }
+            let stage = r["stage"] ?? r["state"] ?? "?"
+            let detail = r["error"] ?? r["detail"] ?? ""
+            errs.append("\(name)[\(stage)] \(detail)")
+        }
+        if !ok { ok = fm.isReadableFile(atPath: path) }
+        lastError = ok ? "" : errs.joined(separator: " | ")
         if ok {
             grantLock.lock(); grantedPaths.insert(path); grantLock.unlock()
         }

@@ -25,12 +25,26 @@ struct AppInfo: Identifiable {
     let fm = FileManager.default
 
     // hotd0g: 拿其他 App 容器的访问权 (GPLv3, github.com/lostfnm/hotd0g)
+    var grantError = ""
     func grant() -> Bool {
-        _ = hd_connect()
-        let r = hd_photos_grant(root) as? [String: Any]
-        if (r?["ok"] as? Bool) == true { return true }
-        let r2 = hd_fid_grant(root) as? [String: Any]
-        return (r2?["ok"] as? Bool) == true || fm.isReadableFile(atPath: root)
+        var errs: [String] = []
+        let conn = hd_connect() as? [String: Any]
+        if (conn?["ok"] as? Bool) != true { errs.append("connect: \(conn?["error"] ?? "?")") }
+        let routes: [(String, (String) -> [String: Any]?)] = [
+            ("photos", { hd_photos_grant($0) as? [String: Any] }),
+            ("fid", { hd_fid_grant($0) as? [String: Any] }),
+            ("direct", { hd_grant($0) as? [String: Any] }),
+        ]
+        for (name, fn) in routes {
+            guard let r = fn(root) else { continue }
+            if (r["ok"] as? Bool) == true { grantError = ""; return true }
+            let stage = r["stage"] ?? r["state"] ?? "?"
+            let detail = r["error"] ?? r["detail"] ?? ""
+            errs.append("\(name)[\(stage)] \(detail)")
+        }
+        if fm.isReadableFile(atPath: root) { grantError = ""; return true }
+        grantError = errs.joined(separator: " | ")
+        return false
     }
 
     func scan() {
@@ -55,7 +69,8 @@ struct AppInfo: Identifiable {
             let sorted = list.sorted { $0.cacheBytes > $1.cacheBytes }
             await MainActor.run {
                 self.apps = sorted; self.busy = false; self.scanned = ok
-                self.message = ok ? "扫描完成，共 \(sorted.count) 个 App" : "通道没通：确认 iCloud Drive 能用，再重试"
+                self.message = ok ? "扫描完成，共 \(sorted.count) 个 App"
+                    : "通道没通。失败详情：\(self.grantError.isEmpty ? Sys.lastError : self.grantError)"
             }
         }
     }

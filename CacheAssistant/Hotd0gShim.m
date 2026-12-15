@@ -884,18 +884,31 @@ NSDictionary *hd_inode_sweep(unsigned long long maxInodes, double seconds) {
 
 /// A carrier bookmark plus the two identifier components we must reuse verbatim: the
 /// prefix (ignored by the daemon but structurally required) and a REAL domain UUID.
+// Carrier failure detail for UI diagnostics (stage + underlying error).
+static NSString *gCarrierError = nil;
+NSString *hd_carrier_error(void) { return gCarrierError ?: @""; }
+
 static BOOL FPCarrier(NSData **outBM, NSString **outBlob, NSString **outDomain) {
     static NSData *bm; static NSString *blob, *dom;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        hd_grant(@"/private/var/mobile/Library/Mobile Documents");
+    // Cache only success: a failed first attempt (iCloud not ready yet, daemon
+    // not up) must be retried on the next tap, not latched for the process life.
+    if (!bm) {
+        NSDictionary *g = hd_grant(@"/private/var/mobile/Library/Mobile Documents");
         NSString *e = nil;
         NSData *b = BookmarkFor(@"/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs", &e);
         NSData *rec = BMRecordFor(b, 0x2070, NULL);
         NSString *fpid = rec ? [[NSString alloc] initWithData:rec encoding:NSUTF8StringEncoding] : nil;
         NSArray *p = [fpid componentsSeparatedByString:@"/"];
-        if (p.count >= 4) { bm = b; blob = p[1]; dom = p[3]; }
-    });
+        if (p.count >= 4) {
+            bm = b; blob = p[1]; dom = p[3]; gCarrierError = nil;
+        } else {
+            gCarrierError = [NSString stringWithFormat:
+                @"carrier: grantMobileDocs ok=%@ stage=%@ err=%@; bookmark=%luB err=%@; fpid=%@",
+                g[@"ok"] ?: @"?", g[@"stage"] ?: @"?", g[@"error"] ?: @"-",
+                (unsigned long)b.length, e ?: @"-", fpid ?: @"(none)"];
+            L(@"%@", gCarrierError);
+        }
+    }
     if (!bm) return NO;
     if (outBM) *outBM = bm;
     if (outBlob) *outBlob = blob;
@@ -1279,7 +1292,8 @@ NSDictionary *hd_photos_grant(NSString *path) {
     if (!gProxy) hd_connect();
     NSData *carrier = nil;
     NSString *blob = nil, *domain = nil;
-    if (!FPCarrier(&carrier, &blob, &domain)) return @{ @"ok": @NO, @"error": @"no carrier" };
+    if (!FPCarrier(&carrier, &blob, &domain))
+        return @{ @"ok": @NO, @"stage": @"carrier", @"error": hd_carrier_error() };
 
     // Containers is reached by climbing one level less than Media.
     NSString *item = nil;

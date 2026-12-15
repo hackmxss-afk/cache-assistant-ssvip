@@ -31,6 +31,7 @@
 void hd_set_logger(void (^log)(NSString *line));
 
 NSDictionary *hd_connect(void);
+NSString *hd_carrier_error(void);  // last FPCarrier failure detail, @"" if none
 NSDictionary *hd_grant(NSString *path);         // the bug: resolve a caller bookmark -> scope
 
 NSDictionary *hd_status(NSString *path);
