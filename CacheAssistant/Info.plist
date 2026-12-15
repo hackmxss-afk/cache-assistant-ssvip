@@ -31,9 +31,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.0</string>
+	<string>6.0</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>6</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -43,10 +43,12 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>拍手看美甲、拍衣服配穿搭</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>把燕宝宝专属壁纸保存到相册</string>
+	<string>把美甲款式图和燕宝宝专属壁纸保存到相册</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>选图片换钱包卡面和 App 图标</string>
+	<string>选图片看美甲、配穿搭、换头像和图标</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

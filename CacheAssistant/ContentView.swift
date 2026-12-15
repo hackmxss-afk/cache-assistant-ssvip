@@ -15,9 +15,15 @@ struct ContentView: View {
                 NavigationStack { HomeView(store: store) }
                     .opacity(tab == 0 ? 1 : 0)
                     .allowsHitTesting(tab == 0)
-                NavigationStack { BeautifyView(store: store) }
+                NavigationStack { NailView() }
                     .opacity(tab == 1 ? 1 : 0)
                     .allowsHitTesting(tab == 1)
+                NavigationStack { OutfitView() }
+                    .opacity(tab == 2 ? 1 : 0)
+                    .allowsHitTesting(tab == 2)
+                NavigationStack { BeautifyView(store: store) }
+                    .opacity(tab == 3 ? 1 : 0)
+                    .allowsHitTesting(tab == 3)
             }
             if splash {
                 SplashView()
@@ -29,7 +35,7 @@ struct ContentView: View {
                     }
             }
             HStack(spacing: 4) {
-                ForEach(Array(["首页", "美化"].enumerated()), id: \.offset) { i, name in
+                ForEach(Array(["首页", "美甲", "穿搭", "美化"].enumerated()), id: \.offset) { i, name in
                     Button(name) { tab = i }
                         .font(.system(size: 14, weight: tab == i ? .bold : .regular))
                         .foregroundStyle(tab == i ? Color(red:0.55,green:0.35,blue:0.85) : Color(red:0.45,green:0.45,blue:0.48))
@@ -54,7 +60,7 @@ struct ContentView: View {
                 LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.2), .white.opacity(0.6)],
                                startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
             .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.25), radius: 18, y: 8)
-            .padding(.horizontal, 70).padding(.bottom, 10)
+            .padding(.horizontal, 28).padding(.bottom, 10)
             if shake.fireworks {
                 FireworksView().transition(.opacity)
             }
