@@ -7,17 +7,20 @@ struct WeatherCard: View {
     @State private var kind = "cloud"
     @State private var rainShift = false
     var body: some View {
-        HStack(spacing: 12) {
-            Text("🌤️").font(.system(size: 24))
+        HStack(alignment: .top, spacing: 8) {
+            Text(kind == "rain" ? "🌧️" : kind == "sun" ? "☀️" : "🌤️").font(.system(size: 22))
             VStack(alignment: .leading, spacing: 3) {
-                Text(text).font(.system(size: 16, weight: .bold)).foregroundStyle(kInk)
+                Text(text).font(.system(size: 15, weight: .bold)).foregroundStyle(kInk)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 if !advice.isEmpty {
-                    Text(advice).font(.system(size: 12.5)).foregroundStyle(kSub)
+                    Text(advice).font(.system(size: 12)).foregroundStyle(kSub)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
         .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background {
             ZStack {
                 RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.38))
@@ -26,10 +29,11 @@ struct WeatherCard: View {
                                             Color(red:0.85,green:0.92,blue:1).opacity(0.12)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing))
                 if kind == "rain" {
-                    ForEach(0..<14, id: \.self) { i in
-                        Capsule().fill(Color(red:0.45,green:0.65,blue:1).opacity(0.45))
-                            .frame(width: 2, height: 14)
-                            .offset(x: CGFloat(i * 18 - 110), y: CGFloat((i % 3) * 18 - 18))
+                    // 雨丝只在卡片底部边缘, 不压文字
+                    ForEach(0..<10, id: \.self) { i in
+                        Capsule().fill(Color(red:0.45,green:0.65,blue:1).opacity(0.30))
+                            .frame(width: 2, height: 10)
+                            .offset(x: CGFloat(i * 16 - 72), y: 34)
                     }
                 } else if kind == "sun" {
                     Circle().fill(Color(red:1,green:0.85,blue:0.35).opacity(0.35))
@@ -73,7 +77,7 @@ struct WeatherCard: View {
         kind = desc.contains("雨") ? "rain" : (desc == "晴" ? "sun" : (desc == "阴" || desc == "雾" ? "gray" : "cloud"))
         text = "苍溪 \(desc) \(Int(temp.rounded()))° · \(Int(minT.rounded()))~\(Int(maxT.rounded()))°"
         var tips: [String] = []
-        if maxT < 8 { tips.append("穿厚外套/羽绒服，燕宝宝注意保暖") }
+        if maxT < 8 { tips.append("穿厚羽绒服，注意保暖") }
         else if maxT < 15 { tips.append("穿外套加毛衣，早晚凉") }
         else if maxT < 22 { tips.append("薄外套或长袖正好") }
         else if maxT < 28 { tips.append("短袖加薄外套") }
@@ -153,7 +157,7 @@ struct DailyQuoteCard: View {
                 LinearGradient(colors: [Color(red:1,green:0.88,blue:0.93), Color(red:0.88,green:0.86,blue:1)],
                                startPoint: .leading, endPoint: .trailing)
             }
-            .frame(height: 52).clipShape(RoundedRectangle(cornerRadius: 14))
+            .frame(maxWidth: .infinity).frame(height: 52).clipped().clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .padding(12)
         .glassCard(corner: 20, tint: [Color(red:1,green:0.72,blue:0.85).opacity(0.28),

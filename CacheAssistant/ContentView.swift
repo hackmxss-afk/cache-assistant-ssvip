@@ -6,17 +6,18 @@ import PhotosUI
 
 struct ContentView: View {
     @StateObject var store = Store()
-    @StateObject var hearts = HeartRain()
     @StateObject var shake = ShakeDetector()
     @State private var tab = 0
     @State private var splash = true
     var body: some View {
         ZStack(alignment: .bottom) {
-            Group {
-                switch tab {
-                case 0: NavigationStack { HomeView(store: store) }
-                default: NavigationStack { BeautifyView(store: store) }
-                }
+            ZStack {
+                NavigationStack { HomeView(store: store) }
+                    .opacity(tab == 0 ? 1 : 0)
+                    .allowsHitTesting(tab == 0)
+                NavigationStack { BeautifyView(store: store) }
+                    .opacity(tab == 1 ? 1 : 0)
+                    .allowsHitTesting(tab == 1)
             }
             if splash {
                 SplashView()
@@ -29,7 +30,7 @@ struct ContentView: View {
             }
             HStack(spacing: 4) {
                 ForEach(Array(["首页", "美化"].enumerated()), id: \.offset) { i, name in
-                    Button(name) { withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { tab = i } }
+                    Button(name) { tab = i }
                         .font(.system(size: 14, weight: tab == i ? .bold : .regular))
                         .foregroundStyle(tab == i ? Color(red:0.55,green:0.35,blue:0.85) : Color(red:0.45,green:0.45,blue:0.48))
                         .frame(maxWidth: .infinity).frame(height: 40)
@@ -54,16 +55,11 @@ struct ContentView: View {
                                startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
             .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.25), radius: 18, y: 8)
             .padding(.horizontal, 70).padding(.bottom, 10)
-            HeartRainView(rain: hearts)
             if shake.fireworks {
                 FireworksView().transition(.opacity)
             }
         }
         .background(WenYanBackground())
-        .simultaneousGesture(
-            SpatialTapGesture()
-                .onEnded { v in hearts.spawn(at: v.location) }
-        )
         .onAppear {
             shake.start()
             VoiceGreeter.shared.greetOnce()
@@ -79,8 +75,9 @@ struct ContentView: View {
 struct HomeView: View {
     @ObservedObject var store: Store
     @ObservedObject var tm = ThemeManager.shared
+    @StateObject var posters = PosterFetcher.shared
     @State private var avatarItem: PhotosPickerItem?
-    @State private var posterIdx = 1
+    @State private var posterIdx = 0
     @State private var avatarImage: UIImage? = UserDefaults.standard.data(forKey: "avatarImage").flatMap(UIImage.init(data:))
     var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
@@ -97,175 +94,199 @@ struct HomeView: View {
         f.dateFormat = "M月d日 EEEE"; return f.string(from: Date())
     }
     var body: some View {
-        ZStack {
-            VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(greeting).font(.system(size: 13)).foregroundStyle(kSub)
-                            Text("燕宝宝").font(.custom("STXingkai", size: 33))
-                                .foregroundStyle(LinearGradient(colors: tm.theme.nameGradient,
-                                                               startPoint: .leading, endPoint: .trailing))
-                            Text("\(dateText) · 燕宝工具箱")
-                                .font(.system(size: 12)).foregroundStyle(Color(red:0.60,green:0.54,blue:0.65))
-                        }
-                        Spacer()
-                        PhotosPicker(selection: $avatarItem, matching: .images) {
-                            if let ui = avatarImage {
-                                Image(uiImage: ui).resizable().scaledToFill()
-                                    .frame(width: 46, height: 46)
-                                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.9), lineWidth: 1.5))
-                                    .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
-                            } else {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 16)
-                                        .fill(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
-                                                                      Color(red:0.65,green:0.55,blue:0.98)],
-                                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                                        .frame(width: 46, height: 46)
-                                        .shadow(color: Color(red:0.78,green:0.55,blue:0.86).opacity(0.35), radius: 10, y: 4)
-                                    Text("👑").font(.system(size: 23))
-                                }
-                            }
-                        }
-                        .onChange(of: avatarItem) { item in
-                            Task {
-                                // 头像降采样到 180px 再存, 解码/渲染都便宜
-                                if let data = try? await item?.loadTransferable(type: Data.self),
-                                   let img = UIImage(data: data) {
-                                    let side: CGFloat = 180
-                                    let small = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
-                                        img.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
-                                    }
-                                    avatarImage = small
-                                    if let jpg = small.jpegData(compressionQuality: 0.85) {
-                                        UserDefaults.standard.set(jpg, forKey: "avatarImage")
-                                    }
-                                }
-                            }
-                        }
-                    }.padding(.horizontal, 6)
-                    HStack(spacing: 8) {
-                        SSVIPBadge()
-                        Spacer()
-                        VoiceToggleButton()
-                        MusicToggleButton()
-                    }.padding(.horizontal, 6)
-                    HStack(spacing: 10) {
-                        ThemePicker()
-                        Spacer()
-                        WallpaperButton()
-                    }.padding(.horizontal, 6)
-                    DailyQuoteCard()
-                    HStack(alignment: .top, spacing: 10) {
-                        NavigationLink { DramaView() } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("🎬").font(.system(size: 26))
-                                Text("追剧").font(.system(size: 20, weight: .heavy)).foregroundStyle(.white)
-                                Text("搜剧看剧\n横屏播放").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.92))
-                                Spacer()
-                                Text("开始看 ›").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                                    .padding(.horizontal, 14).frame(height: 32)
-                                    .background(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
-                                                                        Color(red:0.65,green:0.55,blue:0.98)],
-                                                               startPoint: .leading, endPoint: .trailing),
-                                                in: Capsule())
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 148, alignment: .leading).padding(14)
-                            .background {
-                                ZStack {
-                                    // 封面近乎实图显示, 只压一层底部暗渐变衬文字
-                                    Image("poster\(posterIdx)").resizable().scaledToFill()
-                                        .opacity(0.96)
-                                        .animation(.easeInOut(duration: 0.8), value: posterIdx)
-                                    LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.38)],
-                                                   startPoint: .top, endPoint: .bottom)
-                                }.clipShape(RoundedRectangle(cornerRadius: 22))
-                            }
-                            .task {
-                                while !Task.isCancelled {
-                                    try? await Task.sleep(nanoseconds: 6_000_000_000)
-                                    withAnimation(.easeInOut(duration: 0.8)) {
-                                        posterIdx = posterIdx % 4 + 1
-                                    }
-                                }
-                            }
-                            .overlay(RoundedRectangle(cornerRadius: 22).stroke(
-                                LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
-                                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
-                            .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.22), radius: 14, y: 6)
-                        }.buttonStyle(PressStyle())
-                        VStack(spacing: 8) {
-                            WeatherCard()
-                            NavigationLink { PeriodView() } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("🌸 经期助手").font(.system(size: 16, weight: .bold)).foregroundStyle(kInk)
-                                    if let d = PeriodStore().daysUntilNext {
-                                        HStack(spacing: 10) {
-                                            ZStack {
-                                                Circle().stroke(Color(red:0.96,green:0.60,blue:0.76).opacity(0.25), lineWidth: 5)
-                                                Circle().trim(from: 0, to: max(0.05, 1 - Double(d) / Double(max(PeriodStore().cycleLength, 1))))
-                                                    .stroke(Color(red:0.96,green:0.45,blue:0.65),
-                                                            style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                                                    .rotationEffect(.degrees(-90))
-                                                Text("\(d)").font(.system(size: 20, weight: .heavy))
-                                                    .foregroundStyle(Color(red:0.96,green:0.45,blue:0.65))
-                                            }.frame(width: 52, height: 52)
-                                            Text("天后\n下次经期").font(.system(size: 12.5)).foregroundStyle(kSub)
-                                        }
-                                    } else {
-                                        Text("记录经期，自动预测").font(.system(size: 12.5)).foregroundStyle(kSub)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                                .background {
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.38))
-                                        RoundedRectangle(cornerRadius: 20).fill(
-                                            LinearGradient(colors: [Color(red:1,green:0.72,blue:0.85).opacity(0.26),
-                                                                    Color(red:1,green:0.88,blue:0.93).opacity(0.14)],
-                                                           startPoint: .topLeading, endPoint: .bottomTrailing))
-                                        ForEach(0..<7, id: \.self) { i in
-                                            Text("🌸").font(.system(size: 11))
-                                                .offset(x: CGFloat(i * 26 - 70),
-                                                        y: CGFloat((i % 3) * 22 - 22))
-                                                .opacity(0.75)
-                                        }
-                                    }.clipShape(RoundedRectangle(cornerRadius: 20))
-                                }
-                                .overlay(RoundedRectangle(cornerRadius: 20).stroke(
-                                    LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
-                                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
-                                .shadow(color: Color(red:0.90,green:0.60,blue:0.75).opacity(0.20), radius: 12, y: 5)
-                            }.buttonStyle(PressStyle())
+        VStack(alignment: .leading, spacing: 10) {
+            // 顶行: 左问候+名字, 右音乐+头像
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(greeting) · \(dateText)").font(.system(size: 12.5)).foregroundStyle(kSub).lineLimit(1)
+                    Text("燕宝宝").font(.custom("STXingkai", size: 34))
+                        .foregroundStyle(LinearGradient(colors: tm.theme.nameGradient,
+                                                       startPoint: .leading, endPoint: .trailing))
+                }
+                Spacer(minLength: 0)
+                MusicToggleButton()
+                PhotosPicker(selection: $avatarItem, matching: .images) {
+                    if let ui = avatarImage {
+                        Image(uiImage: ui).resizable().scaledToFill()
+                            .frame(width: 46, height: 46)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.9), lineWidth: 1.5))
+                    } else {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
+                                                              Color(red:0.65,green:0.55,blue:0.98)],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .frame(width: 46, height: 46)
+                            Text("👑").font(.system(size: 23))
                         }
                     }
-                    NavigationLink { CleanView(store: store) } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("清理缓存").font(.system(size: 17, weight: .bold)).foregroundStyle(kInk)
-                                Text("扫描各 App 缓存，一键释放空间")
-                                    .font(.system(size: 12)).foregroundStyle(kSub)
+                }
+                .onChange(of: avatarItem) { item in
+                    Task {
+                        if let data = try? await item?.loadTransferable(type: Data.self),
+                           let img = UIImage(data: data) {
+                            let side: CGFloat = 180
+                            let small = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+                                img.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
                             }
-                            Spacer()
-                            Text("进入 ›").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                                .padding(.horizontal, 16).frame(height: 36)
-                                .background(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
-                                                                    Color(red:0.65,green:0.55,blue:0.98)],
-                                                           startPoint: .leading, endPoint: .trailing),
-                                            in: Capsule())
+                            avatarImage = small
+                            if let jpg = small.jpegData(compressionQuality: 0.85) {
+                                UserDefaults.standard.set(jpg, forKey: "avatarImage")
+                            }
                         }
-                        .padding(14)
-                        .glassCard(corner: 22, tint: [Color(red:0.85,green:0.95,blue:0.90).opacity(0.26),
-                                                      Color(red:0.88,green:0.92,blue:1).opacity(0.26)])
-                    }.buttonStyle(PressStyle())
+                    }
+                }
+            }
+            // 徽章行: 徽章左, 语音右
+            HStack(spacing: 8) {
+                SSVIPBadge()
+                Spacer(minLength: 0)
+                VoiceToggleButton()
+            }
+            // 主题+壁纸行
+            HStack(spacing: 8) {
+                ThemePicker()
+                Spacer(minLength: 0)
+                WallpaperButton()
+            }
+            DailyQuoteCard()
+            // 追剧左大卡 与 右天气+经期 等高对齐
+            HStack(alignment: .top, spacing: 10) {
+                dramaCard
+                    .frame(maxWidth: .infinity)
+                VStack(spacing: 10) {
+                    WeatherCard().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    periodCard.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .frame(height: 186)
+            NavigationLink { CleanView(store: store) } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("清理缓存").font(.system(size: 17, weight: .bold)).foregroundStyle(kInk)
+                        Text("扫描各 App 缓存，一键释放空间")
+                            .font(.system(size: 12)).foregroundStyle(kSub).lineLimit(1)
+                    }
                     Spacer(minLength: 0)
-                }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 72)
-            .background(WenYanBackground())
-            .toolbar(.hidden, for: .navigationBar)
+                    Text("进入 ›").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 16).frame(height: 36)
+                        .background(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
+                                                            Color(red:0.65,green:0.55,blue:0.98)],
+                                                   startPoint: .leading, endPoint: .trailing),
+                                    in: Capsule())
+                }
+                .padding(14)
+                .glassCard(corner: 22, tint: [Color(red:0.85,green:0.95,blue:0.90).opacity(0.26),
+                                              Color(red:0.88,green:0.92,blue:1).opacity(0.26)])
+            }.buttonStyle(PressStyle())
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 72)
+        .background(WenYanBackground())
+        .toolbar(.hidden, for: .navigationBar)
+        .task { posters.loadIfNeeded() }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                posterIdx += 1
+            }
         }
     }
+
+    var dramaCard: some View {
+        let item = posters.items.isEmpty ? nil : posters.items[posterIdx % posters.items.count]
+        return NavigationLink { DramaView() } label: {
+            ZStack(alignment: .bottomLeading) {
+                // 封面裁切填满卡片, 绝不溢出
+                GeometryReader { geo in
+                    Group {
+                        if let img = item?.image {
+                            Image(uiImage: img).resizable().scaledToFill()
+                        } else {
+                            Image("poster\((posterIdx % 4) + 1)").resizable().scaledToFill()
+                        }
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+                }
+                LinearGradient(colors: [.black.opacity(0.28), .clear, .black.opacity(0.55)],
+                               startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text("🎬 追剧").font(.system(size: 19, weight: .heavy)).foregroundStyle(.white)
+                        Text("热播中").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 7).frame(height: 19)
+                            .background(Color(red:0.95,green:0.30,blue:0.45), in: Capsule())
+                    }
+                    Spacer(minLength: 0)
+                    if let t = item?.title, !t.isEmpty {
+                        Text(t).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+                    }
+                    Text("开始看 ›").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 14).frame(height: 30)
+                        .background(LinearGradient(colors: [Color(red:0.96,green:0.60,blue:0.76),
+                                                            Color(red:0.65,green:0.55,blue:0.98)],
+                                                   startPoint: .leading, endPoint: .trailing),
+                                    in: Capsule())
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 22))
+            .overlay(RoundedRectangle(cornerRadius: 22).stroke(
+                LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+            .shadow(color: Color(red:0.71,green:0.59,blue:0.78).opacity(0.22), radius: 14, y: 6)
+            .contentShape(RoundedRectangle(cornerRadius: 22))
+        }.buttonStyle(PressStyle())
+    }
+
+    var periodCard: some View {
+        NavigationLink { PeriodView() } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("🌸 经期助手").font(.system(size: 16, weight: .bold)).foregroundStyle(kInk).lineLimit(1)
+                    if let d = PeriodStore().daysUntilNext {
+                        Text("\(d) 天后下次经期").font(.system(size: 12.5)).foregroundStyle(kSub).lineLimit(1)
+                    } else {
+                        Text("记录经期，自动预测").font(.system(size: 12.5)).foregroundStyle(kSub).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                if let d = PeriodStore().daysUntilNext {
+                    ZStack {
+                        Circle().stroke(Color(red:0.96,green:0.60,blue:0.76).opacity(0.25), lineWidth: 5)
+                        Circle().trim(from: 0, to: max(0.05, 1 - Double(d) / Double(max(PeriodStore().cycleLength, 1))))
+                            .stroke(Color(red:0.96,green:0.45,blue:0.65),
+                                    style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        Text("\(d)").font(.system(size: 17, weight: .heavy))
+                            .foregroundStyle(Color(red:0.96,green:0.45,blue:0.65))
+                    }.frame(width: 46, height: 46)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.38))
+                RoundedRectangle(cornerRadius: 20).fill(
+                    LinearGradient(colors: [Color(red:1,green:0.72,blue:0.85).opacity(0.26),
+                                            Color(red:1,green:0.88,blue:0.93).opacity(0.14)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(
+                LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.65)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+            .shadow(color: Color(red:0.90,green:0.60,blue:0.75).opacity(0.20), radius: 12, y: 5)
+            .contentShape(RoundedRectangle(cornerRadius: 20))
+        }.buttonStyle(PressStyle())
+    }
 }
+
 
 // 开屏只在 App 启动时播一次（挂在 ContentView 顶层，切栏目不重播）
 struct SplashView: View {
